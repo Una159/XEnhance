@@ -180,7 +180,7 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                     @{
                         @"key": @"download_highest_quality",
                         @"parentKey": @"download_videos",
-                        @"default": @NO,
+                        @"default": @YES,
                         @"type": @"toggle"
                     },
                     @{
