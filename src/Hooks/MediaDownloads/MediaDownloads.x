@@ -1,4 +1,5 @@
 #import "MediaDownloads.h"
+#import "InlineVideoDownload.h"
 
 %hook AVURLAsset
 - (id)initWithURL:(NSURL*)url options:(NSDictionary*)options {
@@ -127,6 +128,22 @@
 }
 %end
 
+// MARK: - Inline video download
+
+%hook TTAStatusInlineActionsView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateInlineVideoDownload(self);
+}
+%end
+
+%hook T1StatusInlineActionsView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateInlineVideoDownload(self);
+}
+%end
+
 // MARK: - Tweet video download
 
 // _t1_actionItemsForStatus:... is a category method on UIViewController, so the
@@ -168,16 +185,26 @@
         objc_setAssociatedObject(self, &downloaderKey, downloader, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
+    NSInteger nativeIndex = NFBExistingDownloadItemIndex(origItems);
+    NSString* title = nativeIndex == NSNotFound
+        ? [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
+        : NFBDownloadItemTitle(origItems[nativeIndex]);
     TFNActionItem* downloadItem = [%c(TFNActionItem)
-        actionItemWithTitle:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
+        actionItemWithTitle:title
                   imageName:@"arrow_down_circle_stroke"
                      action:^{
                          [downloader presentDownloadOptionsForMediaEntities:mediaEntities];
                      }];
 
     NSMutableArray* newItems = origItems ? [origItems mutableCopy] : [NSMutableArray array];
-    NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
-    [newItems insertObject:downloadItem atIndex:insertIndex];
+    if (nativeIndex != NSNotFound && nativeIndex < (NSInteger)newItems.count) {
+        // Keep the native download entry in its original position and route
+        // it to the same downloader as the inline button. No duplicate item.
+        newItems[nativeIndex] = downloadItem;
+    } else {
+        NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
+        [newItems insertObject:downloadItem atIndex:insertIndex];
+    }
     return newItems;
 }
 %end
