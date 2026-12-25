@@ -2,6 +2,8 @@
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
 #import "InlineDownloadLayout.h"
+#import <substrate.h>
+#import <string.h>
 
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
@@ -54,6 +56,9 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
     NSArray* single = NFBVideoMedia(@[model]);
     if (single.count)
         return single;
+    NSArray* represented = NFBVideoMedia(NFBObjectGetter(model, @"representedMediaEntities"));
+    if (represented)
+        return represented;
     id entities = NFBObjectGetter(model, @"entities");
     NSArray* videos = NFBVideoMedia(NFBObjectGetter(entities, @"media"));
     if (videos.count)
@@ -75,6 +80,183 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
 
 NSArray* NFBDownloadableMediaFromStatus(id status) {
     return NFBVideosFromModel(status, 0) ?: @[];
+}
+
+
+@interface XEnhanceVideoRowAction : UIButton
+@property (nonatomic, weak) id delegate;
+@property (nonatomic, strong) id viewModel;
+@property (nonatomic, strong) id buttonAnimator;
+@property (nonatomic) NSUInteger inlineActionType;
+@property (nonatomic) NSUInteger displayType;
+@property (nonatomic) UIEdgeInsets hitTestEdgeInsets;
+@property (nonatomic) CGFloat symbolSide;
+@property (nonatomic, strong) DownloadInlineButton* downloadHandler;
+- (void)xenhanceUpdateEnabled;
+@end
+
+@implementation XEnhanceVideoRowAction
++ (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
+                   overrideButtonSize:(id)overrideSize account:(id)account {
+    if ([overrideSize isKindOfClass:NSValue.class] &&
+        strcmp([(NSValue*)overrideSize objCType], @encode(CGSize)) == 0) {
+        CGSize size = [(NSValue*)overrideSize CGSizeValue];
+        if (size.width >= 8 && size.height >= 8 && size.width <= 40 && size.height <= 40)
+            return size;
+    }
+    return CGSizeMake(19, 19);
+}
+- (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
+                   overrideButtonSize:(id)overrideSize account:(id)account {
+    return [self.class buttonImageSizeUsingViewModel:model options:options
+                                overrideButtonSize:overrideSize account:account];
+}
++ (UIImage*)_t1_imageNamed:(NSString*)name fitSize:(CGSize)size fillColor:(UIColor*)color {
+    CGFloat side = MAX(8, MIN(40, MIN(size.width, size.height)));
+    UIImage* image = [UIImage systemImageNamed:@"arrow.down" withConfiguration:
+        [UIImageSymbolConfiguration configurationWithPointSize:side weight:UIImageSymbolWeightMedium]];
+    return color ? [image imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal] : image;
+}
+- (UIImage*)_t1_imageNamed:(NSString*)name fitSize:(CGSize)size fillColor:(UIColor*)color {
+    return [self.class _t1_imageNamed:name fitSize:size fillColor:color];
+}
++ (CGFloat)extraWidth { return 0; }
+- (CGFloat)extraWidth { return 0; }
++ (BOOL)shouldShowCount { return NO; }
+- (BOOL)shouldShowCount { return NO; }
++ (NSUInteger)visibility { return 1; }
+- (NSUInteger)visibility { return 1; }
+- (void)xenhanceRefreshImage {
+    UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:self.symbolSide
+                                                                                       weight:UIImageSymbolWeightMedium];
+    [self setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
+}
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.symbolSide = 19;
+        self.accessibilityIdentifier = @"XEnhance.FactoryVideoDownload";
+        self.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
+        self.isAccessibilityElement = YES;
+        self.accessibilityTraits = UIAccessibilityTraitButton;
+        [self addTarget:self action:@selector(xenhanceTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [self xenhanceRefreshImage];
+    }
+    return self;
+}
+- (instancetype)initWithOptions:(NSUInteger)options overrideSize:(id)size account:(id)account {
+    return [self initWithInlineActionType:0 options:options overrideSize:size account:account];
+}
+- (instancetype)initWithInlineActionType:(NSUInteger)type options:(NSUInteger)options
+                           overrideSize:(id)size account:(id)account {
+    if ((self = [self initWithFrame:CGRectZero])) {
+        self.inlineActionType = type;
+        CGSize symbol = [self.class buttonImageSizeUsingViewModel:nil options:options
+                                              overrideButtonSize:size account:account];
+        self.symbolSide = MIN(symbol.width, symbol.height);
+        [self xenhanceRefreshImage];
+    }
+    return self;
+}
+- (void)setViewModel:(id)viewModel {
+    _viewModel = viewModel;
+    [self xenhanceUpdateEnabled];
+}
+- (void)statusDidUpdate:(id)status options:(NSUInteger)options
+     displayTextOptions:(NSUInteger)displayOptions animated:(BOOL)animated {
+    self.viewModel = status;
+}
+- (void)statusDidUpdate:(id)status options:(NSUInteger)options
+     displayTextOptions:(NSUInteger)displayOptions animated:(BOOL)animated featureSwitches:(id)switches {
+    [self statusDidUpdate:status options:options displayTextOptions:displayOptions animated:animated];
+}
+- (void)setTouchInsets:(UIEdgeInsets)insets {
+    self.hitTestEdgeInsets = insets;
+}
+- (CGSize)intrinsicContentSize {
+    return CGSizeMake(MAX(28, self.symbolSide + 8), MAX(28, self.symbolSide + 8));
+}
+- (CGSize)sizeThatFits:(CGSize)size {
+    CGSize preferred = self.intrinsicContentSize;
+    return CGSizeMake(size.width > 0 ? MIN(size.width, preferred.width) : preferred.width,
+                      size.height > 0 ? MIN(size.height, preferred.height) : preferred.height);
+}
+- (CGRect)imageRectForContentRect:(CGRect)rect {
+    CGFloat side = MAX(0, MIN(self.symbolSide, MIN(rect.size.width, rect.size.height)));
+    return CGRectMake(CGRectGetMidX(rect) - side / 2, CGRectGetMidY(rect) - side / 2, side, side);
+}
+- (NSArray*)xenhanceCurrentMedia {
+    id current = NFBObjectGetter(self.delegate, @"viewModel");
+    NSArray* bound = NFBDownloadableMediaFromStatus(self.viewModel);
+    if (!current)
+        return bound;
+    NSArray* live = NFBDownloadableMediaFromStatus(current);
+    // If both bindings exist but disagree, wait for the next host update rather
+    // than downloading a previous cell's video during reuse.
+    if (self.viewModel && ![live isEqualToArray:bound])
+        return @[];
+    return live;
+}
+- (void)xenhanceUpdateEnabled {
+    BOOL enabled = [BHTSettings boolForKey:@"download_videos"] && [self xenhanceCurrentMedia].count > 0;
+    if (self.enabled != enabled)
+        self.enabled = enabled;
+}
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self xenhanceUpdateEnabled];
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self xenhanceUpdateEnabled];
+}
+- (void)xenhanceTapped:(id)sender {
+    if (!self.window || !self.enabled || ![BHTSettings boolForKey:@"download_videos"])
+        return;
+    NSArray* media = [self xenhanceCurrentMedia];
+    if (!media.count)
+        return;
+    if (!self.downloadHandler)
+        self.downloadHandler = [DownloadInlineButton new];
+    [self.downloadHandler presentDownloadOptionsForMediaEntities:media];
+}
+@end
+
+// Add a control class to the host's own model-driven factory, without replacing
+// native buttons or modifying their layout. Unknown ABIs retain the fallback.
+static NSArray* (*NFBOriginalActionFactory)(id, SEL, id, NSUInteger, NSUInteger, id);
+static NSArray* NFBActionFactory(id receiver, SEL selector, id model, NSUInteger options,
+                                 NSUInteger displayType, id account) {
+    NSArray* original = NFBOriginalActionFactory(receiver, selector, model, options, displayType, account);
+    if (![original isKindOfClass:NSArray.class] ||
+        ![BHTSettings boolForKey:@"download_videos"] ||
+        !NFBDownloadableMediaFromStatus(model).count ||
+        [original containsObject:XEnhanceVideoRowAction.class])
+        return original;
+    NSUInteger index = [original indexOfObjectPassingTest:^BOOL(id item, NSUInteger idx, BOOL* stop) {
+        return object_isClass(item) &&
+               [NSStringFromClass(item).lowercaseString containsString:@"share"];
+    }];
+    if (index == NSNotFound)
+        return original;
+    NSMutableArray* result = [original mutableCopy];
+    [result insertObject:XEnhanceVideoRowAction.class atIndex:index];
+    return [result copy];
+}
+
+__attribute__((constructor)) static void NFBInstallActionFactory(void) {
+    Class host = objc_getClass("TTAStatusInlineActionsView");
+    SEL selector = NSSelectorFromString(@"_t1_inlineActionViewClassesForViewModel:options:displayType:account:");
+    Method method = host ? class_getClassMethod(host, selector) : NULL;
+    if (!method)
+        return;
+    NSMethodSignature* sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+    if (sig.numberOfArguments != 6 || sig.methodReturnType[0] != '@' ||
+        [sig getArgumentTypeAtIndex:2][0] != '@' ||
+        strcmp([sig getArgumentTypeAtIndex:3], @encode(NSUInteger)) != 0 ||
+        strcmp([sig getArgumentTypeAtIndex:4], @encode(NSUInteger)) != 0 ||
+        [sig getArgumentTypeAtIndex:5][0] != '@')
+        return;
+    MSHookMessageEx(object_getClass(host), selector, (IMP)NFBActionFactory, (IMP*)&NFBOriginalActionFactory);
 }
 
 static BOOL NFBIsStatusView(UIView* view) {
@@ -160,6 +342,15 @@ static NSString* NFBControlIdentity(UIView* view) {
 static BOOL NFBIsShare(UIView* view) {
     NSString* identity = NFBControlIdentity(view);
     return [identity containsString:@"share"] || [identity containsString:@"分享"];
+}
+
+static BOOL NFBIsNativeDownload(UIView* view) {
+    if (![view isKindOfClass:UIControl.class] && !(view.accessibilityTraits & UIAccessibilityTraitButton))
+        return NO;
+    NSString* name = NFBControlIdentity(view);
+    if ([name containsString:@"xenhance"] || [view isKindOfClass:XEnhanceVideoRowAction.class])
+        return NO;
+    return [name containsString:@"download"] || [name containsString:@"下载"];
 }
 
 static BOOL NFBIsMore(UIView* view) {
@@ -371,67 +562,6 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
     return YES;
 }
 
-static BOOL NFBExpandRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
-                         CGRect* slot) {
-    if (actions.count < 3 || actions.count > 12)
-        return NO;
-    // Only adjust siblings in the actual action container. Other layouts can
-    // still use the menu fallback; do not rearrange unrelated host views.
-    UIView* container = actions.firstObject.superview;
-    while (container && container != row) {
-        BOOL containsAll = YES;
-        for (UIView* action in actions)
-            containsAll &= [action isDescendantOfView:container];
-        if (containsAll)
-            break;
-        container = container.superview;
-    }
-    if (!container || [container isKindOfClass:UIStackView.class])
-        return NO;
-    NSMutableArray<UIView*>* units = [NSMutableArray new];
-    NFBInlineRect native[12], planned[13];
-    for (NSUInteger i = 0; i < actions.count; ++i) {
-        UIView* unit = actions[i];
-        while (unit.superview && unit.superview != container)
-            unit = unit.superview;
-        if (unit.superview != container || [units containsObject:unit])
-            return NO;
-        [units addObject:unit];
-        native[i] = NFBInlineRectFromCGRect([unit convertRect:unit.bounds toView:container]);
-    }
-    // Don't move a container with an independent visible sibling such as a
-    // slider or a separate label; the menu path remains available.
-    for (UIView* sibling in container.subviews) {
-        if ([units containsObject:sibling] || sibling.hidden || sibling.alpha <= 0.01 ||
-            [sibling.accessibilityIdentifier hasPrefix:@"XEnhance."])
-            continue;
-        if (NFBIsHostAction(sibling) || [sibling isKindOfClass:UILabel.class])
-            return NO;
-    }
-    if (!NFBPlanExpandedActions(NFBInlineRectFromCGRect(container.bounds), native,
-                                actions.count, insertion, planned))
-        return NO;
-    NSMutableArray* placements = [NSMutableArray new];
-    for (NSUInteger i = 0; i < actions.count; ++i) {
-        UIView* view = units[i];
-        NFBInlineRect target = planned[i < insertion ? i : i + 1];
-        NFBActionPlacement* placement = [NFBActionPlacement new];
-        placement.view = view;
-        placement.originalCenter = view.center;
-        placement.originalTransform = view.transform;
-        CGFloat scale = fmin(1, target.width / native[i].width);
-        view.transform = CGAffineTransformScale(view.transform, scale, scale);
-        view.center = CGPointMake(target.x + target.width / 2, view.center.y);
-        placement.appliedCenter = view.center;
-        placement.appliedTransform = view.transform;
-        [placements addObject:placement];
-    }
-    objc_setAssociatedObject(row, &NFBInlineLayoutKey, placements, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    NFBInlineRect rect = planned[insertion];
-    *slot = [container convertRect:CGRectMake(rect.x, rect.y, rect.width, rect.height) toView:row];
-    return YES;
-}
-
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey))
         return;
@@ -441,6 +571,15 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         UIButton* button = objc_getAssociatedObject(row, &NFBInlineDownloadButtonKey);
         if (![BHTSettings boolForKey:@"download_videos"] || !row.window || row.hidden ||
             CGRectIsEmpty(row.bounds) || !NFBInlineVideos(row).count) {
+            [button removeFromSuperview];
+            return;
+        }
+        __block BOOL factoryOwnsRow = NO;
+        EnumerateSubviewsRecursively(row, ^(UIView* view) {
+            if ([view isKindOfClass:XEnhanceVideoRowAction.class])
+                factoryOwnsRow = YES;
+        });
+        if (factoryOwnsRow) {
             [button removeFromSuperview];
             return;
         }
@@ -457,7 +596,6 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             [button removeFromSuperview];
             return;
         }
-        NSUInteger insertion = rtl ? share + 1 : share;
         button = NFBDownloadButton(row, NO);
         button.tintColor = actions[share].tintColor ?: UIColor.secondaryLabelColor;
         if (NFBInstallInEqualStack(row, actions, actions[share], button))
@@ -465,7 +603,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         if ([button.superview isKindOfClass:UIStackView.class])
             [button removeFromSuperview];
         CGRect slot = CGRectZero;
-        if (!NFBExpandRow(row, actions, insertion, &slot)) {
+        {
             // A free slot is acceptable only immediately next to share.
             CGRect shareRect = [actions[share] convertRect:actions[share].bounds toView:row];
             CGFloat edge = rtl ? CGRectGetMaxX(shareRect) : CGRectGetMinX(shareRect);
@@ -550,8 +688,8 @@ static void NFBUpdatePrimaryMenus(UIView* owner, BOOL fullscreen) {
             break;
         }
     }
-    if (!selected && fullscreen && candidates.count == 1)
-        selected = candidates.firstObject;
+    // Unknown controls may be playback speed, captions, or settings. Only
+    // a recognized More button is an eligible primary-menu owner.
     for (UIButton* button in candidates) {
         UIMenu* menu = button.menu;
         BOOL hasTopAction = NFBIsDownloadAction(menu.children.firstObject);
@@ -609,11 +747,21 @@ void NFBUpdateFullscreenVideoDownload(UIView* controls) {
                 break;
             }
         }
-        if (!insideBottomBar)
+        if (!insideBottomBar && ![NSStringFromClass(controls.class) containsString:@"BottomBarControls"])
             NFBUpdatePrimaryMenus(controls, YES);
         UIButton* button = objc_getAssociatedObject(controls, &NFBInlineDownloadButtonKey);
         if (!controls.window || ![BHTSettings boolForKey:@"download_videos"] ||
             !NFBFullscreenVideos(controls).count || controls.hidden || controls.alpha <= 0.01) {
+            [button removeFromSuperview];
+            return;
+        }
+        __block BOOL nativePresent = NO;
+        EnumerateSubviewsRecursively(controls, ^(UIView* view) {
+            if (NFBIsNativeDownload(view))
+                nativePresent = YES;
+        });
+        if (nativePresent) {
+            // Preserve native visibility and enabled state, including access checks.
             [button removeFromSuperview];
             return;
         }
@@ -634,15 +782,8 @@ void NFBUpdateFullscreenVideoDownload(UIView* controls) {
                                       center, rtl, &placement)) {
             slot = CGRectMake(placement.x, placement.y, placement.width, placement.height);
         } else {
-            // Only reflow a small toolbar when its More button is identified; a
-            // scrubber or vertically arranged controls must never be compressed.
-            NSUInteger more = [actions indexOfObjectPassingTest:^BOOL(UIView* view, NSUInteger idx, BOOL* stop) {
-                return NFBIsMore(view);
-            }];
-            if (more == NSNotFound || !NFBExpandRow(controls, actions, rtl ? more + 1 : more, &slot)) {
-                [button removeFromSuperview];
-                return;
-            }
+            [button removeFromSuperview];
+            return;
         }
         button = NFBDownloadButton(controls, YES);
         if (button.superview != controls)
@@ -657,8 +798,16 @@ void NFBUpdateFullscreenVideoDownload(UIView* controls) {
 }
 
 void NFBUpdateFullscreenPrimaryMenu(UIView* bottomBar) {
-    if ([NSThread isMainThread])
-        NFBUpdatePrimaryMenus(bottomBar, YES);
+    if (![NSThread isMainThread])
+        return;
+    NFBUpdatePrimaryMenus(bottomBar, YES);
+    __block BOOL hasInnerControls = NO;
+    EnumerateSubviewsRecursively(bottomBar, ^(UIView* view) {
+        if ([NSStringFromClass(view.class) containsString:@"VideoControlsView"])
+            hasInnerControls = YES;
+    });
+    if (!hasInnerControls)
+        NFBUpdateFullscreenVideoDownload(bottomBar);
 }
 
 NSString* NFBPluginDownloadItemTitle(void) {

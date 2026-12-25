@@ -379,7 +379,7 @@ NSArray<BHTFeatureSwitchRule*>* BHTFeatureSwitchRules(void) {
                 @"subscriptions_offers_promotional_enabled",
                 @"subscriptions_gifting_premium_enabled",
                 @"subscriptions_gifting_premium_intro_copy_enabled",
-                @"subscriptions_ios_download_to_offline_upsell_enabled",
+                // Download visibility and eligibility remain host-controlled.
                 @"ios_notifications_blue_verified_introductory_offer_visible",
                 @"ios_notifications_blue_verified_introductory_offer_prefix_visible",
                 @"dash_items_download_grok_enabled",

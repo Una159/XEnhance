@@ -195,7 +195,9 @@
         return origItems;
     }
 
-    NSArray* mediaEntities = NFBDownloadableMediaFromStatus(status);
+    // Some full-screen shares supply only the selected media entity. Do not
+    // borrow a different post when the provided status is known but empty.
+    NSArray* mediaEntities = NFBDownloadableMediaFromStatus(status ?: shareableEntity);
     if (!mediaEntities.count)
         return origItems;
 
