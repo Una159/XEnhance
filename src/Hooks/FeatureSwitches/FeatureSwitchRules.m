@@ -70,10 +70,17 @@ NSArray<BHTFeatureSwitchRule*>* BHTFeatureSwitchRules(void) {
             ],
                              @YES),
 
-            // Checked before the per-language preference, so turning these off stops all
-            // auto translation while manual translate stays.
+            // Explicitly enable the native auto-translation gate for posts
+            // (including replies) when the user has not disabled translation.
+            // The host retains its language preference, original-text control,
+            // translation cache and request scheduling.
             BHTSettingSwitches(@[
                 @"grok_translations_post_auto_translation_is_enabled",
+            ],
+                               @"disable_auto_translate", @NO, @YES),
+
+            // Preserve the original preference handling on non-post surfaces.
+            BHTSettingSwitches(@[
                 @"grok_translations_bio_auto_translation_is_enabled",
                 @"grok_translations_community_note_auto_translation_is_enabled",
                 @"grok_translations_notification_auto_translation_is_enabled",

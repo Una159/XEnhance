@@ -90,7 +90,7 @@
 "HIDE_GROK_CREATE_TITLE" = "Hide Grok creation buttons";
 "HIDE_GROK_CREATE_DETAIL" = "Removes the options to create or edit images and videos with Grok.";
 "DISABLE_AUTO_TRANSLATE_TITLE" = "Disable auto translate";
-"DISABLE_AUTO_TRANSLATE_DETAIL" = "Never translate posts or bios automatically.";
+"DISABLE_AUTO_TRANSLATE_DETAIL" = "Automatic post and reply translation is enabled by default and uses X’s language preferences. Turn this switch on to stop automatic translation; manual translation remains available.";
 
 /* media_downloads */
 

@@ -90,7 +90,7 @@
 "HIDE_GROK_CREATE_TITLE" = "隱藏 Grok 建立按鈕";
 "HIDE_GROK_CREATE_DETAIL" = "移除使用 Grok 建立或編輯圖片和影片的選項。";
 "DISABLE_AUTO_TRANSLATE_TITLE" = "停用自動翻譯";
-"DISABLE_AUTO_TRANSLATE_DETAIL" = "不再自動翻譯貼文或個人簡介。";
+"DISABLE_AUTO_TRANSLATE_DETAIL" = "預設啟用貼文與回覆自動翻譯，翻譯語言由 X 決定。開啟此開關即可停用自動翻譯，仍可手動翻譯。";
 
 /* media_downloads */
 
