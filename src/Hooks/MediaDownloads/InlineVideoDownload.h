@@ -9,5 +9,3 @@ void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView);
 NSArray* NFBDownloadableMediaFromStatus(id status);
 NSString* NFBPluginDownloadItemTitle(void);
 BOOL NFBContainsPluginDownloadItem(NSArray* items);
-
-NSString* NFBDownloadEntryDiagnostics(void);
