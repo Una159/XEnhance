@@ -2,16 +2,20 @@ name: v7 Tests
 
 on:
   pull_request:
-  push:
-    branches: [v7]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Pushes to v7 are already built and checked by XEnhance Packages.
+concurrency:
+  group: v7-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: ${{ matrix.name }}
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 60
     strategy:
       fail-fast: false

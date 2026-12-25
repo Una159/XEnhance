@@ -10,12 +10,12 @@ permissions:
 
 concurrency:
   group: xenhance-packages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   package:
     name: Build and export plugins
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       THEOS: ${{ github.workspace }}/theos
@@ -27,6 +27,16 @@ jobs:
           path: main
           submodules: recursive
           persist-credentials: false
+
+      - name: Report runner and select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          sudo xcode-select -s /Applications/Xcode_26.5.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Build sideload-compatible tweak and dependencies
         uses: ./main/.github/actions/test-build
@@ -50,6 +60,13 @@ jobs:
           cp LICENSE "$out/LICENSE"
           printf 'Source: https://github.com/%s/tree/%s\nCommit: %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SHA" > "$out/SOURCE.txt"
 
+      - name: Upload injection files
+        uses: actions/upload-artifact@v7
+        with:
+          name: XEnhance-injection-${{ github.run_number }}
+          path: dist/injection/
+          if-no-files-found: error
+
       - name: Build rootless DEB
         shell: bash
         working-directory: main
@@ -64,18 +81,13 @@ jobs:
           for package in "${packages[@]}"; do
             arch=$(dpkg-deb -f "$package" Architecture)
             if [[ "$arch" == 'iphoneos-arm64' ]]; then
+              dpkg-deb --info "$package"
+              dpkg-deb --contents "$package"
               cp "$package" "$out/"
             fi
           done
           debs=("$out"/*.deb)
           test "${#debs[@]}" -gt 0
-
-      - name: Upload injection files
-        uses: actions/upload-artifact@v7
-        with:
-          name: XEnhance-injection-${{ github.run_number }}
-          path: dist/injection/
-          if-no-files-found: error
 
       - name: Upload rootless DEB
         uses: actions/upload-artifact@v7
@@ -83,3 +95,12 @@ jobs:
           name: XEnhance-rootless-${{ github.run_number }}
           path: dist/deb/*.deb
           if-no-files-found: error
+
+      # Run the existing checks on this runner after exporting both packages.
+      - name: Run Localization Tests
+        if: ${{ !cancelled() }}
+        uses: ./main/.github/actions/test-localization
+
+      - name: Run Formatting Tests
+        if: ${{ !cancelled() }}
+        uses: ./main/.github/actions/test-formatting
