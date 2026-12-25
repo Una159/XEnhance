@@ -149,6 +149,19 @@
 
 %end
 
+// Confirmed immersive action container from the previous binary inspection.
+// The shared updater rejects non-toolbar geometry and does not modify native actions.
+%hook _TtC14T1TwitterSwift19ImmersiveActionView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateFullscreenVideoDownload((UIView*)self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    NFBUpdateFullscreenVideoDownload((UIView*)self);
+}
+%end
+
 // MARK: - Tap to Play/Pause
 
 %hook _TtC14T1TwitterSwift17ImmersiveCardView
