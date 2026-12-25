@@ -60,7 +60,7 @@ jobs:
             src=".theos/obj/debug/$lib"
             test -s "$src"
             cp "$src" "$out/"
-            xcrun lipo -verify_arch arm64 "$out/$lib"
+            xcrun lipo "$out/$lib" -verify_arch arm64
           done
           bundle='layout/Library/Application Support/BHT/BHTwitter.bundle'
           test -s "$bundle/zh_CN.lproj/Localizable.strings"

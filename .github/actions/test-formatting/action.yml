@@ -3,11 +3,15 @@ description: Check source formatting, including Logos hooks.
 runs:
   using: composite
   steps:
-    - name: Install clang-format
+    - name: Install pinned clang-format wheel
       shell: bash
-      run: brew install clang-format
-      env:
-        HOMEBREW_NO_ASK: "1"
+      run: |
+        set -euo pipefail
+        venv="$RUNNER_TEMP/xenhance-format"
+        python3 -m venv "$venv"
+        "$venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --no-deps 'clang-format==23.1.8'
+        "$venv/bin/clang-format" --version
+        echo "$venv/bin" >> "$GITHUB_PATH"
 
     - name: Run Formatting Tests
       shell: bash

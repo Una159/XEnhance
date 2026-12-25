@@ -7,11 +7,11 @@
 //
 
 #import "DownloadInlineButton.h"
-#import "MediaQualitySelection.h"
-#import <objc/runtime.h>
 #import <Photos/Photos.h>
+#import <objc/runtime.h>
 #import "Core/BHTBundle.h"
 #import "Core/BHTSettings.h"
+#import "MediaQualitySelection.h"
 
 #pragma mark - Helpers
 static UIWindow* KeyWindow(void) {
@@ -145,18 +145,19 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
     dispatch_group_t requests = dispatch_group_create();
     for (NSURL* master in masters) {
         dispatch_group_enter(requests);
-        [[session dataTaskWithURL:master completionHandler:^(NSData* data, NSURLResponse* response, NSError* error) {
-            NSString* playlist = nil;
-            if (!error && [response isKindOfClass:NSHTTPURLResponse.class] &&
-                ((NSHTTPURLResponse*)response).statusCode / 100 == 2 && data.length > 0) {
-                playlist = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-            }
-            NSArray* variants = NFBHLSCandidates(playlist, response.URL ?: master);
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [candidates addObjectsFromArray:variants];
-                dispatch_group_leave(requests);
-            });
-        }] resume];
+        [[session dataTaskWithURL:master
+                completionHandler:^(NSData* data, NSURLResponse* response, NSError* error) {
+                    NSString* playlist = nil;
+                    if (!error && [response isKindOfClass:NSHTTPURLResponse.class] &&
+                        ((NSHTTPURLResponse*)response).statusCode / 100 == 2 && data.length > 0) {
+                        playlist = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+                    }
+                    NSArray* variants = NFBHLSCandidates(playlist, response.URL ?: master);
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [candidates addObjectsFromArray:variants];
+                        dispatch_group_leave(requests);
+                    });
+                }] resume];
     }
     dispatch_group_notify(requests, dispatch_get_main_queue(), ^{
         NFBMediaCandidate* best = NFBBestMediaCandidate(candidates);
@@ -216,45 +217,45 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
             NSURL* outFile = [[NSURL fileURLWithPath:NSTemporaryDirectory()]
                 URLByAppendingPathComponent:[NSString stringWithFormat:@"%@.%@", NSUUID.UUID.UUIDString, ext]];
             [FFmpegKit
-                executeAsync:[NSString stringWithFormat:@"%@ %@", args, outFile.path]
-                withCompleteCallback:^(FFmpegSession* session) {
-                    ReturnCode* returnCode = [session getReturnCode];
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        if (![ReturnCode isSuccess:returnCode]) {
-                            [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
-                            finishDownload(NO, completion);
-                            return;
-                        }
+                          executeAsync:[NSString stringWithFormat:@"%@ %@", args, outFile.path]
+                  withCompleteCallback:^(FFmpegSession* session) {
+                      ReturnCode* returnCode = [session getReturnCode];
+                      dispatch_async(dispatch_get_main_queue(), ^{
+                          if (![ReturnCode isSuccess:returnCode]) {
+                              [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
+                              finishDownload(NO, completion);
+                              return;
+                          }
 
-                        // Preserve the user's existing save preference and audio share sheet.
-                        if ([ext isEqualToString:@"m4a"] || ![BHTSettings boolForKey:@"direct_save"]) {
-                            [BHTManager showSaveVC:outFile];
-                            if (completion)
-                                completion();
-                            return;
-                        }
+                          // Preserve the user's existing save preference and audio share sheet.
+                          if ([ext isEqualToString:@"m4a"] || ![BHTSettings boolForKey:@"direct_save"]) {
+                              [BHTManager showSaveVC:outFile];
+                              if (completion)
+                                  completion();
+                              return;
+                          }
 
-                        // Photos performs the file import asynchronously. Do not block
-                        // the main thread or signal success before the import finishes.
-                        [[PHPhotoLibrary sharedPhotoLibrary]
-                            performChanges:^{
-                                if ([ext isEqualToString:@"gif"]) {
-                                    [PHAssetChangeRequest creationRequestForAssetFromImageAtFileURL:outFile];
-                                } else {
-                                    [PHAssetChangeRequest creationRequestForAssetFromVideoAtFileURL:outFile];
-                                }
-                            }
-                            completionHandler:^(BOOL success, NSError* error) {
-                                if (error)
-                                    NSLog(@"[XEnhance] Photo import failed: %@", error.localizedDescription);
-                                [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
-                                dispatch_async(dispatch_get_main_queue(), ^{
-                                    finishDownload(success, completion);
-                                });
-                            }];
-                    });
-                }
-                withLogCallback:nil
+                          // Photos performs the file import asynchronously. Do not block
+                          // the main thread or signal success before the import finishes.
+                          [[PHPhotoLibrary sharedPhotoLibrary]
+                              performChanges:^{
+                                  if ([ext isEqualToString:@"gif"]) {
+                                      [PHAssetChangeRequest creationRequestForAssetFromImageAtFileURL:outFile];
+                                  } else {
+                                      [PHAssetChangeRequest creationRequestForAssetFromVideoAtFileURL:outFile];
+                                  }
+                              }
+                              completionHandler:^(BOOL success, NSError* error) {
+                                  if (error)
+                                      NSLog(@"[XEnhance] Photo import failed: %@", error.localizedDescription);
+                                  [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
+                                  dispatch_async(dispatch_get_main_queue(), ^{
+                                      finishDownload(success, completion);
+                                  });
+                              }];
+                      });
+                  }
+                       withLogCallback:nil
                 withStatisticsCallback:nil];
         };
 

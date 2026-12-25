@@ -1,6 +1,6 @@
 #import "InlineVideoDownload.h"
-#import "DownloadInlineButton.h"
 #import "../HookHelpers.h"
+#import "DownloadInlineButton.h"
 
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
@@ -212,10 +212,11 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         button.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
         __weak UIView* weakRow = row;
         [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
-            UIView* currentRow = weakRow;
-            if (currentRow && currentRow.window)
-                NFBStartInlineDownload(currentRow);
-        }] forControlEvents:UIControlEventTouchUpInside];
+                    UIView* currentRow = weakRow;
+                    if (currentRow && currentRow.window)
+                        NFBStartInlineDownload(currentRow);
+                }]
+            forControlEvents:UIControlEventTouchUpInside];
         objc_setAssociatedObject(row, &NFBInlineDownloadButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (button.superview != row)

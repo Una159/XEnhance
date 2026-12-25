@@ -66,8 +66,9 @@ runs:
       run: |
         echo "key=ffmpeg-stack-${{ runner.arch }}-sdk$(xcrun --sdk iphoneos --show-sdk-version)-$(git rev-parse --short HEAD:deps/ffmpeg-kit-next/upstream)-${{ hashFiles('main/deps/ffmpeg-kit-next/build-ffmpeg.sh') }}" >> "$GITHUB_OUTPUT"
 
-    - name: ffmpeg Stack Caching
-      uses: actions/cache@v6
+    - name: Restore ffmpeg Stack
+      id: ffmpeg-cache
+      uses: actions/cache/restore@v6
       with:
         path: |
           ffmpeg-build
@@ -81,6 +82,20 @@ runs:
         if [[ ! -f deps/ffmpeg-kit-next/build/lib/libffmpegkit.a ]]; then
           ./deps/ffmpeg-kit-next/build-ffmpeg.sh
         fi
+
+    - name: Verify ffmpeg Stack
+      shell: bash
+      working-directory: main
+      run: test -s deps/ffmpeg-kit-next/build/lib/libffmpegkit.a
+
+    - name: Save completed ffmpeg Stack
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ffmpeg-build
+          main/deps/ffmpeg-kit-next/build
+        key: ${{ steps.ffmpeg-key.outputs.key }}
 
     - name: Run Build Tests
       shell: bash

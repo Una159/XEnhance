@@ -187,8 +187,8 @@
 
     NSInteger nativeIndex = NFBExistingDownloadItemIndex(origItems);
     NSString* title = nativeIndex == NSNotFound
-        ? [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
-        : NFBDownloadItemTitle(origItems[nativeIndex]);
+                          ? [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
+                          : NFBDownloadItemTitle(origItems[nativeIndex]);
     TFNActionItem* downloadItem = [%c(TFNActionItem)
         actionItemWithTitle:title
                   imageName:@"arrow_down_circle_stroke"
