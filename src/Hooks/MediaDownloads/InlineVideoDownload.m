@@ -1,9 +1,9 @@
 #import "InlineVideoDownload.h"
+#import <string.h>
+#import <substrate.h>
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
 #import "InlineDownloadLayout.h"
-#import <substrate.h>
-#import <string.h>
 
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
@@ -83,7 +83,6 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     return NFBVideosFromModel(status, 0) ?: @[];
 }
 
-
 @interface XEnhanceVideoRowAction : UIButton
 @property (nonatomic, weak) id delegate;
 @property (nonatomic, strong) id viewModel;
@@ -98,7 +97,8 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
 
 @implementation XEnhanceVideoRowAction
 + (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
-                   overrideButtonSize:(id)overrideSize account:(id)account {
+                     overrideButtonSize:(id)overrideSize
+                                account:(id)account {
     if ([overrideSize isKindOfClass:NSValue.class] &&
         strcmp([(NSValue*)overrideSize objCType], @encode(CGSize)) == 0) {
         CGSize size = [(NSValue*)overrideSize CGSizeValue];
@@ -108,28 +108,45 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     return CGSizeMake(19, 19);
 }
 - (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
-                   overrideButtonSize:(id)overrideSize account:(id)account {
-    return [self.class buttonImageSizeUsingViewModel:model options:options
-                                overrideButtonSize:overrideSize account:account];
+                     overrideButtonSize:(id)overrideSize
+                                account:(id)account {
+    return [self.class buttonImageSizeUsingViewModel:model
+                                             options:options
+                                  overrideButtonSize:overrideSize
+                                             account:account];
 }
 + (UIImage*)_t1_imageNamed:(NSString*)name fitSize:(CGSize)size fillColor:(UIColor*)color {
     CGFloat side = MAX(8, MIN(40, MIN(size.width, size.height)));
-    UIImage* image = [UIImage systemImageNamed:@"arrow.down" withConfiguration:
-        [UIImageSymbolConfiguration configurationWithPointSize:side weight:UIImageSymbolWeightMedium]];
+    UIImage* image = [UIImage systemImageNamed:@"arrow.down"
+                             withConfiguration:
+                                 [UIImageSymbolConfiguration configurationWithPointSize:side
+                                                                                 weight:UIImageSymbolWeightMedium]];
     return color ? [image imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal] : image;
 }
 - (UIImage*)_t1_imageNamed:(NSString*)name fitSize:(CGSize)size fillColor:(UIColor*)color {
     return [self.class _t1_imageNamed:name fitSize:size fillColor:color];
 }
-+ (CGFloat)extraWidth { return 0; }
-- (CGFloat)extraWidth { return 0; }
-+ (BOOL)shouldShowCount { return NO; }
-- (BOOL)shouldShowCount { return NO; }
-+ (NSUInteger)visibility { return 1; }
-- (NSUInteger)visibility { return 1; }
++ (CGFloat)extraWidth {
+    return 0;
+}
+- (CGFloat)extraWidth {
+    return 0;
+}
++ (BOOL)shouldShowCount {
+    return NO;
+}
+- (BOOL)shouldShowCount {
+    return NO;
+}
++ (NSUInteger)visibility {
+    return 1;
+}
+- (NSUInteger)visibility {
+    return 1;
+}
 - (void)xenhanceRefreshImage {
     UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:self.symbolSide
-                                                                                       weight:UIImageSymbolWeightMedium];
+                                                                                         weight:UIImageSymbolWeightMedium];
     [self setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
 }
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -148,11 +165,14 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     return [self initWithInlineActionType:0 options:options overrideSize:size account:account];
 }
 - (instancetype)initWithInlineActionType:(NSUInteger)type options:(NSUInteger)options
-                           overrideSize:(id)size account:(id)account {
+                            overrideSize:(id)size
+                                 account:(id)account {
     if ((self = [self initWithFrame:CGRectZero])) {
         self.inlineActionType = type;
-        CGSize symbol = [self.class buttonImageSizeUsingViewModel:nil options:options
-                                              overrideButtonSize:size account:account];
+        CGSize symbol = [self.class buttonImageSizeUsingViewModel:nil
+                                                          options:options
+                                               overrideButtonSize:size
+                                                          account:account];
         self.symbolSide = MIN(symbol.width, symbol.height);
         [self xenhanceRefreshImage];
     }
@@ -163,11 +183,14 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     [self xenhanceUpdateEnabled];
 }
 - (void)statusDidUpdate:(id)status options:(NSUInteger)options
-     displayTextOptions:(NSUInteger)displayOptions animated:(BOOL)animated {
+     displayTextOptions:(NSUInteger)displayOptions
+               animated:(BOOL)animated {
     self.viewModel = status;
 }
 - (void)statusDidUpdate:(id)status options:(NSUInteger)options
-     displayTextOptions:(NSUInteger)displayOptions animated:(BOOL)animated featureSwitches:(id)switches {
+     displayTextOptions:(NSUInteger)displayOptions
+               animated:(BOOL)animated
+        featureSwitches:(id)switches {
     [self statusDidUpdate:status options:options displayTextOptions:displayOptions animated:animated];
 }
 - (void)setTouchInsets:(UIEdgeInsets)insets {
