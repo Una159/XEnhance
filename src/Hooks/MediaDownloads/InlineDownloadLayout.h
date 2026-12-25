@@ -1,0 +1,51 @@
+#pragma once
+#include <math.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef struct {
+    double x, y, width, height;
+} NFBInlineRect;
+
+static inline bool NFBInlineRectValid(NFBInlineRect r) {
+    return isfinite(r.x) && isfinite(r.y) && isfinite(r.width) &&
+           isfinite(r.height) && r.width > 0 && r.height > 0;
+}
+static inline bool NFBInlineRectIntersects(NFBInlineRect a, NFBInlineRect b) {
+    return NFBInlineRectValid(a) && NFBInlineRectValid(b) && a.x < b.x + b.width &&
+           b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+// Prefer a 44pt hit area, never smaller than 32pt. Search the whole actual
+// row on either side of the existing actions, rather than requiring a
+// specific private share-button class or an empty slot next to it.
+static inline bool NFBFindInlineDownloadSlot(NFBInlineRect bounds, const NFBInlineRect* occupied,
+                                             size_t count, double centerY, bool leftTrailing,
+                                             NFBInlineRect* result) {
+    if (!result || !NFBInlineRectValid(bounds) || !isfinite(centerY) ||
+        bounds.width < 32 || bounds.height < 24 || bounds.width > 2000)
+        return false;
+    const double height = fmin(44, bounds.height);
+    const double y = fmin(fmax(centerY - height / 2, bounds.y), bounds.y + bounds.height - height);
+    for (int width = 44; width >= 32; --width) {
+        if (width > bounds.width)
+            continue;
+        const int maxOffset = (int)floor(bounds.width - width);
+        for (int offset = 0; offset <= maxOffset; ++offset) {
+            const double x = leftTrailing ? bounds.x + offset : bounds.x + bounds.width - width - offset;
+            NFBInlineRect candidate = {x, y, width, height};
+            bool free = true;
+            for (size_t i = 0; i < count; ++i) {
+                if (NFBInlineRectIntersects(candidate, occupied[i])) {
+                    free = false;
+                    break;
+                }
+            }
+            if (free) {
+                *result = candidate;
+                return true;
+            }
+        }
+    }
+    return false;
+}

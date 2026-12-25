@@ -1,6 +1,7 @@
 #import "InlineVideoDownload.h"
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
+#import "InlineDownloadLayout.h"
 
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
@@ -26,7 +27,7 @@ static NSArray* NFBVideoMedia(NSArray* media) {
         if (![item isKindOfClass:entityClass])
             continue;
         TFSTwitterEntityMedia* entity = item;
-        if (entity.mediaType == 3 && entity.videoInfo.variants.count > 0)
+        if ((entity.mediaType == 2 || entity.mediaType == 3) && entity.videoInfo.variants.count > 0)
             [result addObject:entity];
     }
     return [result copy];
@@ -37,37 +38,60 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
         return nil;
     id entities = NFBObjectGetter(model, @"entities");
     NSArray* videos = NFBVideoMedia(NFBObjectGetter(entities, @"media"));
-    if (videos)
+    if (videos.count)
         return videos;
     for (NSString* getter in @[@"status", @"representedStatus", @"statusViewModel", @"tweet"]) {
         id nested = NFBObjectGetter(model, getter);
         if (nested && nested != model) {
-            videos = NFBVideosFromModel(nested, depth + 1);
-            if (videos)
-                return videos;
+            NSArray* candidate = NFBVideosFromModel(nested, depth + 1);
+            if (candidate.count)
+                return candidate;
+            if (candidate)
+                videos = candidate;
         }
+    }
+    return videos;
+}
+
+NSArray* NFBDownloadableMediaFromStatus(id status) {
+    return NFBVideosFromModel(status, 0) ?: @[];
+}
+
+static BOOL NFBIsStatusView(UIView* view) {
+    return [view isKindOfClass:objc_getClass("T1StandardStatusView")] ||
+           [view isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] ||
+           [view isKindOfClass:objc_getClass("T1ConversationFocalStatusView")];
+}
+
+static UIView* NFBContainingStatusView(UIView* view) {
+    for (UIView* parent = view; parent; parent = parent.superview) {
+        if (NFBIsStatusView(parent))
+            return parent;
+        if ([parent isKindOfClass:UITableViewCell.class] || [parent isKindOfClass:UICollectionViewCell.class])
+            break;
     }
     return nil;
 }
 
+static BOOL NFBIsInlineActionsRow(UIView* view) {
+    return [view isKindOfClass:objc_getClass("TTAStatusInlineActionsView")] ||
+           [view isKindOfClass:objc_getClass("T1StatusInlineActionsView")];
+}
+
 static NSArray* NFBInlineVideos(UIView* row) {
     NSArray* videos = NFBVideosFromModel(NFBObjectGetter(row, @"viewModel"), 0);
-    if (videos)
+    if (videos.count)
         return videos;
 
-    UIView* statusView = row.superview;
-    while (statusView &&
-           ![statusView isKindOfClass:objc_getClass("T1StandardStatusView")] &&
-           ![statusView isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] &&
-           ![statusView isKindOfClass:objc_getClass("T1ConversationFocalStatusView")]) {
-        if ([statusView isKindOfClass:UITableViewCell.class] || [statusView isKindOfClass:UICollectionViewCell.class])
-            return @[];
-        statusView = statusView.superview;
-    }
+    UIView* statusView = NFBContainingStatusView(row.superview);
     if (!statusView)
         return @[];
-    // Legacy models sometimes only expose inlineMediaInfos on the attachment.
-    // Refuse ambiguous nested/quoted media instead of downloading the wrong post.
+    videos = NFBVideosFromModel(NFBObjectGetter(statusView, @"viewModel"), 0);
+    if (videos.count)
+        return videos;
+
+    // The actual post attachment can supply the media model on legacy hosts.
+    // Reject nested posts and multiple media containers (including quoted posts).
     __block NSArray* found = nil;
     __block NSUInteger mediaContainers = 0;
     EnumerateSubviewsRecursively(statusView, ^(UIView* view) {
@@ -75,6 +99,15 @@ static NSArray* NFBInlineVideos(UIView* row) {
         if (![infos isKindOfClass:NSArray.class] || !infos.count)
             return;
         mediaContainers++;
+        if (NFBContainingStatusView(view) != statusView)
+            return;
+        // Unknown quoted/embedded view hierarchies are not reliable attachment
+        // ownership evidence, even if the outer post has no other attachment.
+        for (UIView* parent = view; parent && parent != statusView; parent = parent.superview) {
+            NSString* name = NSStringFromClass(parent.class).lowercaseString;
+            if ([name containsString:@"quote"] || [name containsString:@"embedded"])
+                return;
+        }
         NSMutableArray* entities = [NSMutableArray new];
         for (id info in infos) {
             id entity = NFBObjectGetter(info, @"mediaEntity");
@@ -86,20 +119,11 @@ static NSArray* NFBInlineVideos(UIView* row) {
     return mediaContainers == 1 ? (found ?: @[]) : @[];
 }
 
-static BOOL NFBIsNativeDownload(UIView* view) {
-    NSString* name = NSStringFromClass(view.class).lowercaseString;
-    // Only a host inline action class can qualify, not a generic button label.
-    return [name containsString:@"inline"] && [name containsString:@"download"] &&
-           [name containsString:@"button"];
-}
-
 static BOOL NFBIsHostAction(UIView* view) {
     NSString* name = NSStringFromClass(view.class).lowercaseString;
-    return [name containsString:@"statusinline"] && [name containsString:@"button"];
-}
-
-static BOOL NFBIsNativeShare(UIView* view) {
-    return NFBIsHostAction(view) && [NSStringFromClass(view.class).lowercaseString containsString:@"share"];
+    return ([name containsString:@"statusinline"] && [name containsString:@"button"]) ||
+           [view isKindOfClass:UIControl.class] || [view isKindOfClass:UILabel.class] ||
+           (view.isAccessibilityElement && (view.accessibilityTraits & UIAccessibilityTraitButton));
 }
 
 static BOOL NFBIsVisibleInRow(UIView* view, UIView* row) {
@@ -128,82 +152,54 @@ static BOOL NFBStartInlineDownload(UIView* row) {
     return YES;
 }
 
-BOOL NFBHandleNativeInlineDownload(UIView* row, UIView* button) {
-    if (!NFBIsNativeDownload(button) || !NFBIsVisibleInRow(button, row))
-        return NO;
-    return NFBStartInlineDownload(row);
+static NFBInlineRect NFBInlineRectFromCGRect(CGRect rect) {
+    return (NFBInlineRect){rect.origin.x, rect.origin.y, rect.size.width, rect.size.height};
 }
 
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread])
         return;
     UIButton* button = objc_getAssociatedObject(row, &NFBInlineDownloadButtonKey);
+    // Remove immediately when reused/detached. Tap always resolves the current
+    // post again instead of capturing a preceding cell's model.
     if (![BHTSettings boolForKey:@"download_videos"] || !row.window || row.hidden ||
         CGRectIsEmpty(row.bounds) || !NFBInlineVideos(row).count) {
+        [button removeFromSuperview];
         button.hidden = YES;
         return;
     }
 
-    __block UIView* share = nil;
-    __block BOOL nativeDownload = NO;
     NSMutableArray<UIView*>* actions = [NSMutableArray new];
     EnumerateSubviewsRecursively(row, ^(UIView* view) {
-        if (view == row || view == button || !NFBIsVisibleInRow(view, row))
+        if (view == row || view == button || (button && [view isDescendantOfView:button]) ||
+            !NFBIsVisibleInRow(view, row) || !NFBIsHostAction(view))
             return;
-        if (NFBIsNativeDownload(view))
-            nativeDownload = YES;
-        if (!NFBIsHostAction(view))
-            return;
-        // Avoid counting nested button internals as another independent slot.
         for (UIView* parent = view.superview; parent && parent != row; parent = parent.superview) {
-            if (NFBIsHostAction(parent) || [parent isKindOfClass:objc_getClass("TTAStatusInlineActionsView")] ||
-                [parent isKindOfClass:objc_getClass("T1StatusInlineActionsView")])
+            if (NFBIsHostAction(parent) || NFBIsInlineActionsRow(parent))
                 return;
         }
         [actions addObject:view];
-        if (NFBIsNativeShare(view))
-            share = view;
     });
-    if (nativeDownload || !share || actions.count < 2) {
+    if (!actions.count || actions.count > 64) {
         button.hidden = YES;
         return;
     }
-
-    CGRect shareFrame = [share convertRect:share.bounds toView:row];
-    BOOL shareOnRight = CGRectGetMidX(shareFrame) >= CGRectGetMidX(row.bounds);
-    CGFloat edge = shareOnRight ? CGRectGetMinX(shareFrame) : CGRectGetMaxX(shareFrame);
-    CGFloat neighbor = shareOnRight ? CGRectGetMinX(row.bounds) : CGRectGetMaxX(row.bounds);
-    BOOL hasNeighbor = NO;
-    for (UIView* action in actions) {
-        if (action == share)
-            continue;
-        CGRect frame = [action convertRect:action.bounds toView:row];
-        if (shareOnRight && CGRectGetMaxX(frame) <= edge + 0.5) {
-            neighbor = MAX(neighbor, CGRectGetMaxX(frame));
-            hasNeighbor = YES;
-        } else if (!shareOnRight && CGRectGetMinX(frame) >= edge - 0.5) {
-            neighbor = MIN(neighbor, CGRectGetMinX(frame));
-            hasNeighbor = YES;
-        }
+    NFBInlineRect occupied[64];
+    for (NSUInteger i = 0; i < actions.count; i++) {
+        CGRect frame = [actions[i] convertRect:actions[i].bounds toView:row];
+        occupied[i] = NFBInlineRectFromCGRect(CGRectInset(frame, -1, -1));
     }
-    const CGFloat minimumHitWidth = 32;
-    CGFloat gap = fabs(edge - neighbor);
-    CGFloat availableHeight = MIN(44, CGRectGetHeight(row.bounds));
-    if (!hasNeighbor || gap < minimumHitWidth || availableHeight < 24) {
-        // Never cover reply/like/bookmark/share or alter host constraints.
+    NFBInlineRect placement;
+    BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGFloat centerY = CGRectGetMidY([actions.firstObject convertRect:actions.firstObject.bounds toView:row]);
+    if (!NFBFindInlineDownloadSlot(NFBInlineRectFromCGRect(row.bounds), occupied,
+                                   actions.count, centerY, rtl, &placement)) {
+        // The separately labeled share-menu entry remains available when
+        // there is no safe inline position; don't cover a host control.
         button.hidden = YES;
         return;
     }
-    CGFloat width = MIN(44, gap);
-    CGFloat centerY = MIN(MAX(CGRectGetMidY(shareFrame), CGRectGetMinY(row.bounds) + availableHeight / 2),
-                          CGRectGetMaxY(row.bounds) - availableHeight / 2);
-    CGRect slot = CGRectMake((edge + neighbor) / 2 - width / 2, centerY - availableHeight / 2, width, availableHeight);
-    for (UIView* action in actions) {
-        if (CGRectIntersectsRect(CGRectInset(slot, 0.5, 0.5), [action convertRect:action.bounds toView:row])) {
-            button.hidden = YES;
-            return;
-        }
-    }
+    CGRect slot = CGRectMake(placement.x, placement.y, placement.width, placement.height);
     if (!button) {
         button = [UIButton buttonWithType:UIButtonTypeSystem];
         UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
@@ -222,30 +218,27 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
     if (button.superview != row)
         [row addSubview:button];
     button.frame = slot;
-    button.tintColor = share.tintColor ?: UIColor.secondaryLabelColor;
+    button.tintColor = actions.lastObject.tintColor ?: UIColor.secondaryLabelColor;
+    [row bringSubviewToFront:button];
     button.hidden = NO;
 }
 
-NSInteger NFBExistingDownloadItemIndex(NSArray* items) {
-    // Match the host's actual localized action title when it is exposed.
-    NSString* path = [NSBundle.mainBundle pathForResource:@"T1Strings_T1Strings" ofType:@"bundle"];
-    NSBundle* hostStrings = path ? [NSBundle bundleWithPath:path] : nil;
-    NSString* title = [hostStrings localizedStringForKey:@"DOWNLOAD_ACTIVITY_VIEW_LABEL" value:@"" table:nil];
-    NSString* video = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
-    NSMutableSet* titles = [NSMutableSet setWithObjects:@"Download video", @"下载视频", @"下載影片", nil];
-    if (title.length && ![title isEqualToString:@"DOWNLOAD_ACTIVITY_VIEW_LABEL"])
-        [titles addObject:title];
-    if (video.length)
-        [titles addObject:video];
-    for (NSUInteger index = 0; index < items.count; index++) {
-        NSString* itemTitle = NFBObjectGetter(items[index], @"title");
-        if ([itemTitle isKindOfClass:NSString.class] && [titles containsObject:itemTitle])
-            return (NSInteger)index;
-    }
-    return NSNotFound;
+void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView) {
+    UIView* row = NFBObjectGetter(statusView, @"visibleInlineActionsView");
+    if ([row isKindOfClass:UIView.class] && NFBIsInlineActionsRow(row) &&
+        NFBContainingStatusView(row.superview) == statusView)
+        NFBUpdateInlineVideoDownload(row);
 }
 
-NSString* NFBDownloadItemTitle(id item) {
-    NSString* title = NFBObjectGetter(item, @"title");
-    return [title isKindOfClass:NSString.class] && title.length ? title : [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
+NSString* NFBPluginDownloadItemTitle(void) {
+    return [@"XEnhance · " stringByAppendingString:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"]];
+}
+
+BOOL NFBContainsPluginDownloadItem(NSArray* items) {
+    NSString* title = NFBPluginDownloadItemTitle();
+    for (id item in items) {
+        if ([NFBObjectGetter(item, @"title") isEqual:title])
+            return YES;
+    }
+    return NO;
 }

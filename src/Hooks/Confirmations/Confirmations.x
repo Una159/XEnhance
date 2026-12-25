@@ -1,5 +1,4 @@
 #import "Confirmations.h"
-#import "../MediaDownloads/InlineVideoDownload.h"
 
 // MARK: - Tweet confirm
 
@@ -73,9 +72,6 @@
 %hook TTAStatusInlineActionsView
 
 - (void)didTapInlineActionButton:(UIView*)button {
-    if (NFBHandleNativeInlineDownload(self, button)) {
-        return;
-    }
     if (![BHTSettings boolForKey:@"like_confirm"] ||
         ![button isKindOfClass:%c(TTAStatusInlineFavoriteButton)]) {
         return %orig;

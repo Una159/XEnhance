@@ -135,12 +135,27 @@
     %orig;
     NFBUpdateInlineVideoDownload(self);
 }
+- (void)didMoveToWindow {
+    %orig;
+    NFBUpdateInlineVideoDownload(self);
+}
 %end
 
 %hook T1StatusInlineActionsView
 - (void)layoutSubviews {
     %orig;
     NFBUpdateInlineVideoDownload(self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    NFBUpdateInlineVideoDownload(self);
+}
+%end
+
+%hook T1StandardStatusView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateVisibleStatusInlineVideoDownload(self);
 }
 %end
 
@@ -160,23 +175,13 @@
     NSArray* origItems = %orig;
 
     if (![BHTSettings boolForKey:@"download_videos"] ||
-        ![status respondsToSelector:@selector(entities)]) {
+        NFBContainsPluginDownloadItem(origItems)) {
         return origItems;
     }
 
-    NSArray* mediaEntities = [[status entities] media];
-    BOOL hasVideo = NO;
-    // mediaType 2 = GIF, 3 = video
-    for (TFSTwitterEntityMedia* media in mediaEntities) {
-        if ([media isKindOfClass:%c(TFSTwitterEntityMedia)] &&
-            (media.mediaType == 2 || media.mediaType == 3)) {
-            hasVideo = YES;
-            break;
-        }
-    }
-    if (!hasVideo) {
+    NSArray* mediaEntities = NFBDownloadableMediaFromStatus(status);
+    if (!mediaEntities.count)
         return origItems;
-    }
 
     static char downloaderKey;
     DownloadInlineButton* downloader = objc_getAssociatedObject(self, &downloaderKey);
@@ -185,26 +190,18 @@
         objc_setAssociatedObject(self, &downloaderKey, downloader, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    NSInteger nativeIndex = NFBExistingDownloadItemIndex(origItems);
-    NSString* title = nativeIndex == NSNotFound
-                          ? [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
-                          : NFBDownloadItemTitle(origItems[nativeIndex]);
     TFNActionItem* downloadItem = [%c(TFNActionItem)
-        actionItemWithTitle:title
+        actionItemWithTitle:NFBPluginDownloadItemTitle()
                   imageName:@"arrow_down_circle_stroke"
                      action:^{
                          [downloader presentDownloadOptionsForMediaEntities:mediaEntities];
                      }];
 
     NSMutableArray* newItems = origItems ? [origItems mutableCopy] : [NSMutableArray array];
-    if (nativeIndex != NSNotFound && nativeIndex < (NSInteger)newItems.count) {
-        // Keep the native download entry in its original position and route
-        // it to the same downloader as the inline button. No duplicate item.
-        newItems[nativeIndex] = downloadItem;
-    } else {
-        NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
-        [newItems insertObject:downloadItem atIndex:insertIndex];
-    }
+    // Preserve every native item, including the original download action
+    // and its access checks. Our independent entry can be used on crowded rows.
+    NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
+    [newItems insertObject:downloadItem atIndex:insertIndex];
     return newItems;
 }
 %end

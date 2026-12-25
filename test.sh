@@ -60,3 +60,7 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
     tests/MediaQualitySelectionTests.m src/Hooks/MediaDownloads/MediaQualitySelection.m \
     -o "$TEST_DIR/MediaQualitySelectionTests"
 "$TEST_DIR/MediaQualitySelectionTests"
+
+# The added video control must never cover any existing host action.
+xcrun --sdk macosx clang -Isrc tests/InlineDownloadLayoutTests.c -o "$TEST_DIR/InlineDownloadLayoutTests"
+"$TEST_DIR/InlineDownloadLayoutTests"
