@@ -57,7 +57,7 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
     if (single.count)
         return single;
     NSArray* represented = NFBVideoMedia(NFBObjectGetter(model, @"representedMediaEntities"));
-    if (represented)
+    if (represented.count)
         return represented;
     id entities = NFBObjectGetter(model, @"entities");
     NSArray* videos = NFBVideoMedia(NFBObjectGetter(entities, @"media"));
@@ -65,7 +65,8 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
         return videos;
     for (NSString* getter in @[@"status", @"representedStatus", @"statusViewModel", @"tweet",
                                @"viewModel", @"mediaEntity", @"mediaInfo", @"inlineMediaInfo",
-                               @"sourceStatus", @"tweetViewModel"]) {
+                               @"sourceStatus", @"tweetViewModel", @"retweetedStatus", @"retweetedTweet",
+                               @"originalStatus", @"originalTweet", @"quotedStatus", @"quotedTweet"]) {
         id nested = NFBModelField(model, getter);
         if (nested && nested != model) {
             NSArray* candidate = NFBVideosFromModel(nested, depth + 1);
@@ -75,7 +76,7 @@ static NSArray* NFBVideosFromModel(id model, NSUInteger depth) {
                 videos = candidate;
         }
     }
-    return videos;
+    return videos ?: represented;
 }
 
 NSArray* NFBDownloadableMediaFromStatus(id status) {
