@@ -54,3 +54,9 @@ xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
 xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
     tests/BundleLocalizationTests.m src/Core/BHTBundle.m -o "$TEST_DIR/BundleLocalizationTests"
 "$TEST_DIR/BundleLocalizationTests"
+
+# Verify automatic source ranking and native-stream copy arguments.
+xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
+    tests/MediaQualitySelectionTests.m src/Hooks/MediaDownloads/MediaQualitySelection.m \
+    -o "$TEST_DIR/MediaQualitySelectionTests"
+"$TEST_DIR/MediaQualitySelectionTests"

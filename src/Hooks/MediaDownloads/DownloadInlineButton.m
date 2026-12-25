@@ -7,6 +7,7 @@
 //
 
 #import "DownloadInlineButton.h"
+#import "MediaQualitySelection.h"
 #import <objc/runtime.h>
 #import <Photos/Photos.h>
 #import "Core/BHTBundle.h"
@@ -105,6 +106,68 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
         });
     };
     [[session dataTaskWithURL:url completionHandler:didLoadPlaylist] resume];
+}
+
+// Gather MP4 and HLS candidates before choosing; UI stays responsive.
+static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)(NFBMediaCandidate*)) {
+    NSMutableArray<NFBMediaCandidate*>* candidates = [NSMutableArray new];
+    NSMutableArray<NSURL*>* masters = [NSMutableArray new];
+    for (TFSTwitterEntityMediaVideoVariant* variant in media.videoInfo.variants) {
+        NSURL* url = variant.url.length ? [NSURL URLWithString:variant.url] : nil;
+        if (!url)
+            continue;
+        if ([variant.contentType isEqualToString:@"video/mp4"]) {
+            NFBMediaCandidate* candidate = NFBMP4Candidate(url);
+            if (candidate)
+                [candidates addObject:candidate];
+        } else if ([variant.contentType.lowercaseString isEqualToString:@"application/x-mpegurl"] ||
+                   [variant.contentType.lowercaseString isEqualToString:@"application/vnd.apple.mpegurl"]) {
+            // Reuse the candidate URL validation; a master fallback is not an MP4.
+            NFBMediaCandidate* validated = NFBMP4Candidate(url);
+            if (validated && ![masters containsObject:url])
+                [masters addObject:url];
+        }
+    }
+
+    if (!masters.count) {
+        completion(NFBBestMediaCandidate(candidates));
+        return;
+    }
+
+    static NSURLSession* session;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSURLSessionConfiguration* config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+        config.timeoutIntervalForRequest = 5;
+        config.timeoutIntervalForResource = 8;
+        session = [NSURLSession sessionWithConfiguration:config];
+    });
+    dispatch_group_t requests = dispatch_group_create();
+    for (NSURL* master in masters) {
+        dispatch_group_enter(requests);
+        [[session dataTaskWithURL:master completionHandler:^(NSData* data, NSURLResponse* response, NSError* error) {
+            NSString* playlist = nil;
+            if (!error && [response isKindOfClass:NSHTTPURLResponse.class] &&
+                ((NSHTTPURLResponse*)response).statusCode / 100 == 2 && data.length > 0) {
+                playlist = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+            }
+            NSArray* variants = NFBHLSCandidates(playlist, response.URL ?: master);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [candidates addObjectsFromArray:variants];
+                dispatch_group_leave(requests);
+            });
+        }] resume];
+    }
+    dispatch_group_notify(requests, dispatch_get_main_queue(), ^{
+        NFBMediaCandidate* best = NFBBestMediaCandidate(candidates);
+        if (!best && masters.count) {
+            // A media playlist may not declare its resolution. Let FFmpeg
+            // choose the native video stream if no known candidate exists.
+            best = [NFBMediaCandidate new];
+            best.url = masters.firstObject;
+        }
+        completion(best);
+    });
 }
 
 #pragma mark - DownloadInlineButton
@@ -284,12 +347,30 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
             return bestURL;
         };
 
+        // The automatic path downloads immediately, without quality menus.
+        void (^downloadBestVideo)(TFSTwitterEntityMedia*, void (^)(void)) = ^(
+            TFSTwitterEntityMedia* media, void (^completion)(void)) {
+            NFBResolveBestVideo(media, ^(NFBMediaCandidate* candidate) {
+                NSString* args = NFBMediaCopyArguments(candidate);
+                if (!args.length) {
+                    finishDownload(NO, completion);
+                    return;
+                }
+                ffmpegDownload(args, @"mp4", 0, completion);
+            });
+        };
+
         // MP4 resolutions come from the tweet. The HLS master playlist can
         // supply the remaining resolutions without opening any media segments.
         void (^buildVariantItems)(TFSTwitterEntityMedia*, void (^)(NSArray*)) = ^(
             TFSTwitterEntityMedia* media, void (^done)(NSArray*)) {
             NSUUID* requestID = [NSUUID UUID];
             self.optionsRequestID = requestID;
+            if ([BHTSettings boolForKey:@"download_highest_quality"] && media.mediaType == 3) {
+                downloadBestVideo(media, nil);
+                return;
+            }
+
             TFSTwitterEntityMediaVideoInfo* videoInfo = media.videoInfo;
             double durationMs = [videoInfo respondsToSelector:@selector(duration)]
                                     ? videoInfo.duration * 1000.0
@@ -308,18 +389,6 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                              isEqualToString:@"application/x-mpegURL"] &&
                          !m3u8URL)
                     m3u8URL = url;
-            }
-
-            if ([BHTSettings boolForKey:@"download_highest_quality"] &&
-                media.mediaType == 3 && mp4URLs.count > 0) {
-                NSURL* url = bestMP4URL(media);
-                done(@[
-                    makeMP4Item(url, durationMs,
-                                [[BHTBundle sharedBundle]
-                                    localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"]),
-                    makeAudioItem(url, durationMs)
-                ]);
-                return;
             }
 
             void (^presentVariants)(NSArray<NSString*>*, double) = ^(
@@ -394,6 +463,10 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
             presentSheet(qualityTitle, items);
         };
 
+        if (!videoEntities.count) {
+            finishDownload(NO, nil);
+            return;
+        }
         if (videoEntities.count > 1) {
             NSMutableArray* groups = [NSMutableArray new];
             [videoEntities enumerateObjectsUsingBlock:^(TFSTwitterEntityMedia* media,
@@ -412,7 +485,7 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                                                    buildVariantItems(media, presentQualitySheet);
                                                }]];
             }];
-            // Offer a single item that grabs the best mp4 of every video. Downloads
+            // Offer a single item that grabs the best source of every video. Downloads
             // run one after another, including completion of direct photo saves.
             BOOL allVideos = YES;
             for (TFSTwitterEntityMedia* media in videoEntities) {
@@ -435,6 +508,12 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                                                       downloadNext = ^(NSUInteger idx) {
                                                           if (idx >= queue.count) {
                                                               downloadNext = nil;
+                                                              return;
+                                                          }
+                                                          if ([BHTSettings boolForKey:@"download_highest_quality"]) {
+                                                              downloadBestVideo(queue[idx], ^{
+                                                                  downloadNext(idx + 1);
+                                                              });
                                                               return;
                                                           }
                                                           NSURL* url = bestMP4URL(queue[idx]);
