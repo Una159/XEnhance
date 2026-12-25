@@ -1,0 +1,85 @@
+name: XEnhance Packages
+
+on:
+  push:
+    branches: [v7]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xenhance-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build and export plugins
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      THEOS: ${{ github.workspace }}/theos
+      BUILD_DIR: ${{ github.workspace }}/ffmpeg-build
+    steps:
+      - name: Checkout source and submodules
+        uses: actions/checkout@v6
+        with:
+          path: main
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build sideload-compatible tweak and dependencies
+        uses: ./main/.github/actions/test-build
+
+      - name: Export injection files and localizations
+        shell: bash
+        working-directory: main
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist/injection"
+          mkdir -p "$out"
+          for lib in BHTwitter.dylib libbhFLEX.dylib CallessKit.dylib zxPluginsInject.dylib; do
+            src=".theos/obj/debug/$lib"
+            test -s "$src"
+            cp "$src" "$out/"
+            xcrun lipo -verify_arch arm64 "$out/$lib"
+          done
+          bundle='layout/Library/Application Support/BHT/BHTwitter.bundle'
+          test -s "$bundle/zh_CN.lproj/Localizable.strings"
+          ditto "$bundle" "$out/BHTwitter.bundle"
+          cp LICENSE "$out/LICENSE"
+          printf 'Source: https://github.com/%s/tree/%s\nCommit: %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SHA" > "$out/SOURCE.txt"
+
+      - name: Build rootless DEB
+        shell: bash
+        working-directory: main
+        run: |
+          set -euo pipefail
+          ./build.sh --rootless
+          out="$GITHUB_WORKSPACE/dist/deb"
+          mkdir -p "$out"
+          shopt -s nullglob
+          packages=(packages/*.deb)
+          test "${#packages[@]}" -gt 0
+          for package in "${packages[@]}"; do
+            arch=$(dpkg-deb -f "$package" Architecture)
+            if [[ "$arch" == 'iphoneos-arm64' ]]; then
+              cp "$package" "$out/"
+            fi
+          done
+          debs=("$out"/*.deb)
+          test "${#debs[@]}" -gt 0
+
+      - name: Upload injection files
+        uses: actions/upload-artifact@v7
+        with:
+          name: XEnhance-injection-${{ github.run_number }}
+          path: dist/injection/
+          if-no-files-found: error
+
+      - name: Upload rootless DEB
+        uses: actions/upload-artifact@v7
+        with:
+          name: XEnhance-rootless-${{ github.run_number }}
+          path: dist/deb/*.deb
+          if-no-files-found: error
