@@ -132,6 +132,7 @@
 
 %hook TTAStatusInlineActionsView
 - (void)layoutSubviews {
+    NFBRestoreInlineVideoDownload(self);
     %orig;
     NFBUpdateInlineVideoDownload(self);
 }
@@ -143,6 +144,7 @@
 
 %hook T1StatusInlineActionsView
 - (void)layoutSubviews {
+    NFBRestoreInlineVideoDownload(self);
     %orig;
     NFBUpdateInlineVideoDownload(self);
 }
@@ -153,6 +155,20 @@
 %end
 
 %hook T1StandardStatusView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateVisibleStatusInlineVideoDownload(self);
+}
+%end
+
+%hook T1TweetDetailsFocalStatusView
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateVisibleStatusInlineVideoDownload(self);
+}
+%end
+
+%hook T1ConversationFocalStatusView
 - (void)layoutSubviews {
     %orig;
     NFBUpdateVisibleStatusInlineVideoDownload(self);
@@ -200,8 +216,8 @@
     NSMutableArray* newItems = origItems ? [origItems mutableCopy] : [NSMutableArray array];
     // Preserve every native item, including the original download action
     // and its access checks. Our independent entry can be used on crowded rows.
-    NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
-    [newItems insertObject:downloadItem atIndex:insertIndex];
+    if (downloadItem)
+        [newItems insertObject:downloadItem atIndex:0];
     return newItems;
 }
 %end

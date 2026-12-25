@@ -49,3 +49,38 @@ static inline bool NFBFindInlineDownloadSlot(NFBInlineRect bounds, const NFBInli
     }
     return false;
 }
+
+// Plan a non-overlapping row with one additional action before the share
+// button (index is in physical left-to-right order). Preserve native order.
+static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineRect* actions,
+                                          size_t count, size_t insertion, NFBInlineRect* output) {
+    if (!output || !actions || !NFBInlineRectValid(bounds) || count < 2 || count > 12 ||
+        insertion > count || bounds.height < 24)
+        return false;
+    const double width = bounds.width / (count + 1);
+    if (width < 32)
+        return false;
+    for (size_t i = 0; i < count; ++i) {
+        if (!NFBInlineRectValid(actions[i]))
+            return false;
+        // A large native control cannot be squeezed until unreadable.
+        if (actions[i].width > width / 0.70)
+            return false;
+        if (fabs((actions[i].y + actions[i].height / 2) - (actions[0].y + actions[0].height / 2)) > 12)
+            return false;
+        if (i && actions[i].x < actions[i - 1].x)
+            return false;
+    }
+    for (size_t i = 0; i <= count; ++i) {
+        const double x = bounds.x + width * i;
+        if (i == insertion) {
+            double height = fmin(44, bounds.height);
+            output[i] = (NFBInlineRect){x, bounds.y + (bounds.height - height) / 2, width, height};
+        } else {
+            NFBInlineRect native = actions[i < insertion ? i : i - 1];
+            double w = fmin(native.width, width);
+            output[i] = (NFBInlineRect){x + (width - w) / 2, native.y, w, native.height};
+        }
+    }
+    return true;
+}
