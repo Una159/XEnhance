@@ -8,6 +8,7 @@
 
 #import "DownloadInlineButton.h"
 #import <objc/runtime.h>
+#import <Photos/Photos.h>
 #import "Core/BHTBundle.h"
 #import "Core/BHTSettings.h"
 
@@ -108,7 +109,7 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
 
 #pragma mark - DownloadInlineButton
 @interface DownloadInlineButton ()
-@property (nonatomic, strong) TFNHUD* hud;
+@property (nonatomic, strong) NSUUID* optionsRequestID;
 @end
 
 @implementation DownloadInlineButton
@@ -116,6 +117,7 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
 #pragma mark - Download handler
 - (void)presentDownloadOptionsForMediaEntities:(NSArray*)mediaEntities {
     @try {
+        self.optionsRequestID = [NSUUID UUID];
         NSString* fallbackTitle = [[BHTBundle sharedBundle]
             localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"];
         NSString* stringsPath = [NSBundle.mainBundle pathForResource:@"T1Strings_T1Strings"
@@ -126,97 +128,71 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                                                            table:nil]
                                       ?: fallbackTitle;
 
-        void (^showHUD)(NSString*) = ^(NSString* text) {
-            self.hud = [[objc_getClass("TFNHUD") alloc] initWithText:text];
-            [self.hud show];
-        };
-        void (^dismissHUD)(void) = ^{
-            [self.hud hide];
+        // Downloads and direct photo saves run asynchronously; no progress HUD
+        // is presented over the timeline or the media viewer.
+        void (^finishDownload)(BOOL, void (^)(void)) = ^(BOOL success, void (^completion)(void)) {
+            UINotificationFeedbackGenerator* feedback = [UINotificationFeedbackGenerator new];
+            [feedback notificationOccurred:success ? UINotificationFeedbackTypeSuccess : UINotificationFeedbackTypeError];
+            if (!success) {
+                UIAlertController* alert = [UIAlertController
+                    alertControllerWithTitle:[[BHTBundle sharedBundle] localizedTwitterStringForKey:@"ERROR_ALERT_TITLE"]
+                                     message:[[BHTBundle sharedBundle] localizedStringForKey:@"UNKNOWN_ERROR"]
+                              preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction
+                                     actionWithTitle:[[BHTBundle sharedBundle] localizedTwitterStringForKey:@"OK_ACTION_LABEL"]
+                                               style:UIAlertActionStyleDefault
+                                             handler:nil]];
+                [TopMostController() presentViewController:alert animated:YES completion:nil];
+            }
+            if (completion)
+                completion();
         };
 
-        // Every download runs through FFmpeg: plain mp4s are stream-copied,
-        // GIFs are palette-encoded, HLS-only resolutions are re-encoded with
-        // VideoToolbox. The output path is appended to args; progress comes
-        // from the processed time measured against the video duration.
-        NSString* downloadingText = [[BHTBundle sharedBundle]
-            localizedStringForKey:@"DOWNLOAD_LIVE_ACTIVITY_DOWNLOADING"];
         void (^ffmpegDownload)(NSString*, NSString*, double, void (^)(void)) = ^(
-            NSString* args, NSString* ext, double durationMs, void (^completion)(void)) {
-            showHUD(downloadingText);
+            NSString* args, NSString* ext, __unused double durationMs, void (^completion)(void)) {
             NSURL* outFile = [[NSURL fileURLWithPath:NSTemporaryDirectory()]
-                URLByAppendingPathComponent:[NSString
-                                                stringWithFormat:@"%@.%@",
-                                                                 NSUUID.UUID
-                                                                     .UUIDString,
-                                                                 ext]];
+                URLByAppendingPathComponent:[NSString stringWithFormat:@"%@.%@", NSUUID.UUID.UUIDString, ext]];
             [FFmpegKit
                 executeAsync:[NSString stringWithFormat:@"%@ %@", args, outFile.path]
                 withCompleteCallback:^(FFmpegSession* session) {
                     ReturnCode* returnCode = [session getReturnCode];
                     dispatch_async(dispatch_get_main_queue(), ^{
-                        dismissHUD();
-                        UINotificationFeedbackGenerator* feedback =
-                            [UINotificationFeedbackGenerator new];
-                        [feedback prepare];
-
-                        if ([ReturnCode isSuccess:returnCode]) {
-                            // Audio files can't save to Photos directly
-                            if ([ext isEqualToString:@"m4a"] ||
-                                ![BHTSettings boolForKey:@"direct_save"]) {
-                                [BHTManager showSaveVC:outFile];
-                            } else {
-                                [feedback
-                                    notificationOccurred:UINotificationFeedbackTypeSuccess];
-                                if ([ext isEqualToString:@"gif"])
-                                    [BHTManager saveGIF:outFile];
-                                else
-                                    [BHTManager save:outFile];
-                            }
-                        } else {
-                            [feedback notificationOccurred:UINotificationFeedbackTypeError];
-                            UIAlertController* alert = [UIAlertController
-                                alertControllerWithTitle:
-                                    [[BHTBundle sharedBundle]
-                                        localizedTwitterStringForKey:@"ERROR_ALERT_TITLE"]
-                                                 message:[[BHTBundle sharedBundle]
-                                                             localizedStringForKey:
-                                                                 @"UNKNOWN_ERROR"]
-                                          preferredStyle:UIAlertControllerStyleAlert];
-                            [alert addAction:
-                                       [UIAlertAction
-                                           actionWithTitle:[[BHTBundle sharedBundle]
-                                                               localizedTwitterStringForKey:
-                                                                   @"OK_ACTION_LABEL"]
-                                                     style:UIAlertActionStyleDefault
-                                                   handler:nil]];
-                            [TopMostController() presentViewController:alert
-                                                              animated:YES
-                                                            completion:nil];
+                        if (![ReturnCode isSuccess:returnCode]) {
+                            [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
+                            finishDownload(NO, completion);
+                            return;
                         }
-                        if (completion)
-                            completion();
+
+                        // Preserve the user's existing save preference and audio share sheet.
+                        if ([ext isEqualToString:@"m4a"] || ![BHTSettings boolForKey:@"direct_save"]) {
+                            [BHTManager showSaveVC:outFile];
+                            if (completion)
+                                completion();
+                            return;
+                        }
+
+                        // Photos performs the file import asynchronously. Do not block
+                        // the main thread or signal success before the import finishes.
+                        [[PHPhotoLibrary sharedPhotoLibrary]
+                            performChanges:^{
+                                if ([ext isEqualToString:@"gif"]) {
+                                    [PHAssetChangeRequest creationRequestForAssetFromImageAtFileURL:outFile];
+                                } else {
+                                    [PHAssetChangeRequest creationRequestForAssetFromVideoAtFileURL:outFile];
+                                }
+                            }
+                            completionHandler:^(BOOL success, NSError* error) {
+                                if (error)
+                                    NSLog(@"[XEnhance] Photo import failed: %@", error.localizedDescription);
+                                [[NSFileManager defaultManager] removeItemAtURL:outFile error:nil];
+                                dispatch_async(dispatch_get_main_queue(), ^{
+                                    finishDownload(success, completion);
+                                });
+                            }];
                     });
                 }
                 withLogCallback:nil
-                withStatisticsCallback:^(Statistics* statistics) {
-                    NSString* detail;
-                    if (durationMs > 0) {
-                        detail = [BHTManager
-                            getDownloadingPercent:MIN([statistics getTime] / durationMs,
-                                                      1.0)];
-                    } else if ([statistics getSize] > 0) {
-                        detail = [NSByteCountFormatter
-                            stringFromByteCount:[statistics getSize]
-                                     countStyle:NSByteCountFormatterCountStyleFile];
-                    } else {
-                        return;
-                    }
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        [self.hud
-                            setText:[NSString stringWithFormat:@"%@ %@", downloadingText,
-                                                               detail]];
-                    });
-                }];
+                withStatisticsCallback:nil];
         };
 
         // Variant builders
@@ -312,6 +288,8 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
         // supply the remaining resolutions without opening any media segments.
         void (^buildVariantItems)(TFSTwitterEntityMedia*, void (^)(NSArray*)) = ^(
             TFSTwitterEntityMedia* media, void (^done)(NSArray*)) {
+            NSUUID* requestID = [NSUUID UUID];
+            self.optionsRequestID = requestID;
             TFSTwitterEntityMediaVideoInfo* videoInfo = media.videoInfo;
             double durationMs = [videoInfo respondsToSelector:@selector(duration)]
                                     ? videoInfo.duration * 1000.0
@@ -378,14 +356,12 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                 return;
             }
 
-            showHUD([[BHTBundle sharedBundle]
-                localizedStringForKey:@"FETCHING_PROGRESS_TITLE"]);
-            TFNHUD* fetchingHUD = self.hud;
+            // Resolve HLS variants without a loading modal. A newer request
+            // invalidates a late result, rather than reopening the old sheet.
             void (^finishLookup)(NSArray<NSString*>*, double) = ^(
                 NSArray<NSString*>* resolutions, double probedDurationMs) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    [fetchingHUD hide];
-                    if (self.hud == fetchingHUD)
+                    if ([self.optionsRequestID isEqual:requestID])
                         presentVariants(resolutions,
                                         probedDurationMs > 0 ? probedDurationMs : durationMs);
                 });
@@ -437,7 +413,7 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
                                                }]];
             }];
             // Offer a single item that grabs the best mp4 of every video. Downloads
-            // run one after another since they share the HUD and save sheet.
+            // run one after another, including completion of direct photo saves.
             BOOL allVideos = YES;
             for (TFSTwitterEntityMedia* media in videoEntities) {
                 if (media.mediaType != 3) {
