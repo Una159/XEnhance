@@ -49,3 +49,8 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
 xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
     tests/RetweetHydrationTests.m -o "$TEST_DIR/RetweetHydrationTests"
 "$TEST_DIR/RetweetHydrationTests"
+
+# Verify Simplified/Traditional Chinese selection and missing-key behavior.
+xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
+    tests/BundleLocalizationTests.m src/Core/BHTBundle.m -o "$TEST_DIR/BundleLocalizationTests"
+"$TEST_DIR/BundleLocalizationTests"

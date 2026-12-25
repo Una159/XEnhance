@@ -9,7 +9,37 @@
 
 @interface BHTBundle ()
 @property (nonatomic, strong) NSBundle* mainBundle;
+@property (nonatomic, strong) NSBundle* preferredChineseBundle;
+@property (nonatomic, strong) NSBundle* englishBundle;
+- (instancetype)initWithBundlePath:(NSURL*)bundlePath preferredLanguage:(NSString*)language;
 @end
+
+// The upstream Simplified Chinese resource uses a legacy zh_CN directory.
+static NSString* BHTChineseLocalization(NSString* language) {
+    NSString* normalized = [[language stringByReplacingOccurrencesOfString:@"_" withString:@"-"] lowercaseString];
+    NSArray<NSString*>* parts = [normalized componentsSeparatedByString:@"-"];
+    if (![parts.firstObject isEqualToString:@"zh"]) {
+        return nil;
+    }
+    if ([parts containsObject:@"hant"]) {
+        return @"zh-Hant";
+    }
+    if ([parts containsObject:@"hans"]) {
+        return @"zh_CN";
+    }
+    if ([parts containsObject:@"tw"] || [parts containsObject:@"hk"] || [parts containsObject:@"mo"]) {
+        return @"zh-Hant";
+    }
+    return @"zh_CN";
+}
+
+static NSBundle* BHTLanguageBundle(NSBundle* bundle, NSString* language) {
+    if (!bundle.bundlePath.length || !language.length) {
+        return nil;
+    }
+    NSString* path = [bundle.bundlePath stringByAppendingPathComponent:[language stringByAppendingPathExtension:@"lproj"]];
+    return path.length ? [NSBundle bundleWithPath:path] : nil;
+}
 
 @implementation BHTBundle
 + (instancetype)sharedBundle {
@@ -33,27 +63,28 @@
                                                  withExtension:@"bundle"];
         }
 
-        sharedBundle = [[self alloc] initWithBundlePath:bundlePath];
+        NSString* language = [NSBundle mainBundle].preferredLocalizations.firstObject ?: [NSLocale preferredLanguages].firstObject;
+        sharedBundle = [[self alloc] initWithBundlePath:bundlePath preferredLanguage:language];
     });
     return sharedBundle;
 }
-- (instancetype)initWithBundlePath:(NSURL*)bundlePath {
+- (instancetype)initWithBundlePath:(NSURL*)bundlePath preferredLanguage:(NSString*)language {
     if (self = [super init]) {
-        self.mainBundle = [NSBundle bundleWithPath:[bundlePath path]];
+        self.mainBundle = bundlePath.path.length ? [NSBundle bundleWithPath:bundlePath.path] : nil;
+        self.preferredChineseBundle = BHTLanguageBundle(self.mainBundle, BHTChineseLocalization(language));
+        self.englishBundle = BHTLanguageBundle(self.mainBundle, @"en");
     }
-
     return self;
 }
 
 - (NSString*)localizedStringForKey:(NSString*)key {
-    NSString* localized = [self.mainBundle localizedStringForKey:key value:key table:nil];
-    // Fall back to English for the new profile-date strings in untranslated locales.
-    if ([localized isEqualToString:key] && [key hasPrefix:@"ACCOUNT_CREATION_DATE_"]) {
-        NSString* path = [self.mainBundle pathForResource:@"en" ofType:@"lproj"];
-        NSBundle* english = path ? [NSBundle bundleWithPath:path] : nil;
-        localized = [english localizedStringForKey:key value:key table:nil] ?: key;
+    NSBundle* preferred = self.preferredChineseBundle ?: self.mainBundle;
+    NSString* localized = [preferred localizedStringForKey:key value:key table:nil];
+    // Fall back for every missing key, not only the profile-date settings.
+    if (!localized.length || [localized isEqualToString:key]) {
+        localized = [self.englishBundle localizedStringForKey:key value:key table:nil];
     }
-    return localized;
+    return localized.length ? localized : key;
 }
 
 // Fetches one of Twitter's own strings, reusing the app's translations for
