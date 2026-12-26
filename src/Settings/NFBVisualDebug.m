@@ -83,8 +83,8 @@ static NSArray* NFBClassPath(UIView* view) {
     UIView* target = self.selected;
     if (self.record && ![self.record[@"selectionExpired"] boolValue] &&
         (!target || target.window != window || target.hidden ||
-                        ![NFBClassPath(target) isEqual:self.record[@"path"]] ||
-                        !CGRectEqualToRect(target.bounds, CGRectFromString(self.record[@"bounds"])))) {
+         ![NFBClassPath(target) isEqual:self.record[@"path"]] ||
+         !CGRectEqualToRect(target.bounds, CGRectFromString(self.record[@"bounds"])))) {
         [self invalidateSelection:@"控件已离开或复用；仍可保存诊断"];
     }
     if (self.selected) {
@@ -143,8 +143,7 @@ static NSArray* NFBClassPath(UIView* view) {
     }
     self.selected = target;
     NSString* result = NFBInspectTarget(target);
-    self.record = @{@"schema": @1, @"project": @"XEnhance", @"hostVersion": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"未知", @"path": NFBClassPath(target), @"bounds": NSStringFromCGRect(target.bounds), @"windowFrame": NSStringFromCGRect([target convertRect:target.bounds toView:self.window]), @"diagnosis": result ?: @"未匹配", @"preview": @"未执行",
-        @"evidence": NFBVisualDebugEvidence(target), @"selectionExpired": @NO};
+    self.record = @{@"schema": @1, @"project": @"XEnhance", @"hostVersion": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"未知", @"path": NFBClassPath(target), @"bounds": NSStringFromCGRect(target.bounds), @"windowFrame": NSStringFromCGRect([target convertRect:target.bounds toView:self.window]), @"diagnosis": result ?: @"未匹配", @"preview": @"未执行", @"evidence": NFBVisualDebugEvidence(target), @"selectionExpired": @NO};
     self.outline = [[UIView alloc] initWithFrame:[target convertRect:target.bounds toView:self.window]];
     self.outline.userInteractionEnabled = NO;
     self.outline.layer.borderColor = UIColor.systemOrangeColor.CGColor;

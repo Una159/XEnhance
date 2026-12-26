@@ -1,6 +1,6 @@
 #import "InlineVideoDownload.h"
-#import <string.h>
 #import <stdlib.h>
+#import <string.h>
 #import <substrate.h>
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
@@ -398,8 +398,8 @@ static BOOL NFBVisibleInWindow(UIView* view) {
             clipped = CGRectIntersection(clipped, [v convertRect:v.bounds toView:window]);
     }
     return !CGRectIsNull(clipped) && !CGRectIsEmpty(clipped) &&
-           CGRectGetWidth(clipped) >= CGRectGetWidth(rect)*.6 &&
-           CGRectGetHeight(clipped) >= CGRectGetHeight(rect)*.6;
+           CGRectGetWidth(clipped) >= CGRectGetWidth(rect) * .6 &&
+           CGRectGetHeight(clipped) >= CGRectGetHeight(rect) * .6;
 }
 
 // Bounded search inside a single immutable card identity. A back button or
@@ -415,14 +415,17 @@ static UIView* NFBUniqueCardToolbar(UIView* card, BOOL* limited, NSUInteger* cou
     for (NSUInteger i = 0; i < queue.count; i++) {
         UIView* view = queue[i];
         if (view != card && (NFBIsImmersiveCard(view) || view.hidden || view.alpha <= 0.01 ||
-                            !view.window)) continue;
+                             !view.window)) continue;
         if (NFBIsKnownPlayerToolbar(view) && NFBVisibleInWindow(view) &&
             CGRectGetHeight(view.bounds) <= 90 && CGRectGetWidth(view.bounds) >= 64) {
             if ([NSStringFromClass(view.class) containsString:@"VideoControlsView"]) [inner addObject:view];
             else [outer addObject:view];
         }
         for (UIView* child in view.subviews) {
-            if (queue.count >= 192) { truncated = YES; break; }
+            if (queue.count >= 192) {
+                truncated = YES;
+                break;
+            }
             [queue addObject:child];
         }
     }
@@ -589,11 +592,11 @@ static NSArray<UIView*>* NFBRowActions(UIView* row, UIButton* plugin) {
 }
 
 @interface NFBInlineStackState : NSObject
-@property(nonatomic,weak) UIStackView* stack;
-@property(nonatomic,assign) UIStackViewDistribution originalDistribution;
-@property(nonatomic,assign) UIStackViewDistribution appliedDistribution;
-@property(nonatomic,assign) CGFloat originalSpacing;
-@property(nonatomic,assign) CGFloat appliedSpacing;
+@property (nonatomic, weak) UIStackView* stack;
+@property (nonatomic, assign) UIStackViewDistribution originalDistribution;
+@property (nonatomic, assign) UIStackViewDistribution appliedDistribution;
+@property (nonatomic, assign) CGFloat originalSpacing;
+@property (nonatomic, assign) CGFloat appliedSpacing;
 @end
 @implementation NFBInlineStackState
 @end
@@ -661,7 +664,7 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
     }
     state.appliedDistribution = UIStackViewDistributionFillEqually;
     state.appliedSpacing = MAX(0, MIN(state.originalSpacing,
-        (CGRectGetWidth(stack.bounds) - 28 * (actions.count + 1)) / actions.count));
+                                      (CGRectGetWidth(stack.bounds) - 28 * (actions.count + 1)) / actions.count));
     if (stack.distribution != state.appliedDistribution) stack.distribution = state.appliedDistribution;
     if (fabs(stack.spacing - state.appliedSpacing) >= .01) stack.spacing = state.appliedSpacing;
     NSUInteger shareIndex = [stack.arrangedSubviews indexOfObject:shareUnit];
@@ -682,7 +685,8 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
 
 static NSUInteger NFBInlineShareIndex(UIView* row, NSArray<UIView*>* actions, BOOL rtl) {
     NSUInteger share = [actions indexOfObjectPassingTest:^BOOL(UIView* view, NSUInteger idx, BOOL* stop) {
-        (void)idx; (void)stop;
+        (void)idx;
+        (void)stop;
         return NFBIsShare(view);
     }];
     if (share != NSNotFound) return share;
@@ -710,7 +714,11 @@ static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* ac
     UIView* common = actions.firstObject.superview;
     while (common && (common == row || [common isDescendantOfView:row])) {
         BOOL all = YES;
-        for (UIView* action in actions) if (![action isDescendantOfView:common]) { all = NO; break; }
+        for (UIView* action in actions)
+            if (![action isDescendantOfView:common]) {
+                all = NO;
+                break;
+            }
         if (all) break;
         if (common == row) return nil;
         common = common.superview;
@@ -719,7 +727,8 @@ static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* ac
     NSMutableArray<UIView*>* units = [NSMutableArray new];
     for (UIView* action in actions) {
         UIView* unit = action;
-        while (unit.superview && unit.superview != common) unit = unit.superview;
+        while (unit.superview && unit.superview != common)
+            unit = unit.superview;
         if (unit.superview != common || [units containsObject:unit]) return nil;
         [units addObject:unit];
     }
@@ -728,7 +737,7 @@ static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* ac
 }
 
 static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
-                                  UIButton* button) {
+                                UIButton* button) {
     if (actions.count < 2 || actions.count > 12 || insertion > actions.count) return NO;
     UIView* common = nil;
     NSArray<UIView*>* units = NFBInlineMovableUnits(row, actions, &common);
@@ -749,27 +758,29 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         CGFloat scale = MIN(1, target.width / original[i].width);
         scale = MIN(scale, target.height / original[i].height);
         if (!isfinite(scale) || scale <= 0) return NO;
-        CGPoint sourceMid = [row convertPoint:CGPointMake(original[i].x + original[i].width/2,
-                                                           original[i].y + original[i].height/2) toView:parent];
-        CGPoint targetMid = [row convertPoint:CGPointMake(target.x + target.width/2,
-                                                           target.y + target.height/2) toView:parent];
+        CGPoint sourceMid = [row convertPoint:CGPointMake(original[i].x + original[i].width / 2,
+                                                          original[i].y + original[i].height / 2)
+                                       toView:parent];
+        CGPoint targetMid = [row convertPoint:CGPointMake(target.x + target.width / 2,
+                                                          target.y + target.height / 2)
+                                       toView:parent];
         NFBActionPlacement* placement = [NFBActionPlacement new];
         placement.view = action;
         placement.originalParent = parent;
         placement.originalCenter = action.center;
         placement.originalTransform = action.transform;
         placement.appliedCenter = CGPointMake(action.center.x + targetMid.x - sourceMid.x,
-                                               action.center.y + targetMid.y - sourceMid.y);
+                                              action.center.y + targetMid.y - sourceMid.y);
         placement.appliedTransform = CGAffineTransformScale(action.transform, scale, scale);
         [placements addObject:placement];
     }
+    const NFBInlineRect slot = expanded[insertion];
     objc_setAssociatedObject(row, &NFBInlineLayoutKey, placements, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [UIView performWithoutAnimation:^{
         for (NFBActionPlacement* placement in placements) {
             placement.view.transform = placement.appliedTransform;
             placement.view.center = placement.appliedCenter;
         }
-        NFBInlineRect slot = expanded[insertion];
         if (button.superview != row) [row addSubview:button];
         button.frame = CGRectMake(slot.x, slot.y, slot.width, slot.height);
         button.hidden = NO;
@@ -786,7 +797,9 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         NFBRevertRowTransform(row);
         UIButton* button = objc_getAssociatedObject(row, &NFBInlineDownloadButtonKey);
         NSArray* media = [BHTSettings boolForKey:@"download_videos"] && row.window && !row.hidden &&
-            !CGRectIsEmpty(row.bounds) ? NFBInlineVideos(row) : @[];
+                                 !CGRectIsEmpty(row.bounds)
+                             ? NFBInlineVideos(row)
+                             : @[];
         if (!media.count) {
             NFBRemoveRowButton(row, button);
             return;
@@ -1171,8 +1184,7 @@ static NSArray* NFBVisualMethodEvidence(Class cls) {
                   [lower containsString:@"item"] || [lower containsString:@"config"] ||
                   [lower containsString:@"delegate"] || [lower containsString:@"source"])) continue;
             const char* encoding = method_getTypeEncoding(methods[i]);
-            [result addObject:@{@"class":NSStringFromClass(c),@"selector":name,
-                @"types":encoding ? [NSString stringWithUTF8String:encoding] ?: @"" : @""}];
+            [result addObject:@{@"class": NSStringFromClass(c), @"selector": name, @"types": encoding ? [NSString stringWithUTF8String:encoding] ?: @"" : @""}];
         }
         free(methods);
     }
@@ -1185,9 +1197,14 @@ NSDictionary* NFBVisualDebugEvidence(UIView* selected) {
     UIView* card = NFBContainingImmersiveCard(selected);
     BOOL full = NO;
     UIView* owner = NFBVisualDebugOwner(selected, &full);
-    UIView* scope = tray ?: card ?: owner ?: selected.superview ?: selected;
-    NSString* context = tray ? @"tray" : card ? @"immersive-card" :
-        owner ? (full ? @"fullscreen-toolbar" : NFBIsInlineActionsRow(owner) ? @"inline-actions" : @"status") : @"unresolved";
+    UIView* scope = tray ?: card             ?
+                        : owner              ?
+                        : selected.superview ?
+                                             : selected;
+    NSString* context = tray ? @"tray" : card ? @"immersive-card"
+                                     : owner  ? (full ? @"fullscreen-toolbar" : NFBIsInlineActionsRow(owner) ? @"inline-actions"
+                                                                                                             : @"status")
+                                              : @"unresolved";
     NSMutableArray* rows = [NSMutableArray new];
     NSMutableArray* interfaces = [NSMutableArray new];
     NSMutableSet* classes = [NSMutableSet new];
@@ -1199,16 +1216,20 @@ NSDictionary* NFBVisualDebugEvidence(UIView* selected) {
         NSString* name = NSStringFromClass(view.class);
         NSString* semantic = NFBVisualSemantic(view);
         BOOL interesting = view == selected || view == scope || view == owner ||
-            [name hasPrefix:@"XDesignSystem."] || [name containsString:@"Immersive"] ||
-            NFBIsKnownPlayerToolbar(view) || NFBIsInlineActionsRow(view) ||
-            [view isKindOfClass:UITableView.class] || semantic.length;
+                           [name hasPrefix:@"XDesignSystem."] || [name containsString:@"Immersive"] ||
+                           NFBIsKnownPlayerToolbar(view) || NFBIsInlineActionsRow(view) ||
+                           [view isKindOfClass:UITableView.class] || semantic.length;
         if ([semantic isEqualToString:@"download-label"]) nativeLabels++;
         if (interesting && rows.count < 80) {
-            [rows addObject:@{@"class":name,@"parent":view.superview ? NSStringFromClass(view.superview.class) : @"",
-                @"frame":NSStringFromCGRect([view convertRect:view.bounds toView:scope]),
-                @"hidden":@(view.hidden),@"alpha":@(view.alpha),@"interactive":@(view.userInteractionEnabled),
-                @"visible":@(NFBVisibleInWindow(view)),@"semantic":semantic,
-                @"hasUIKitMenu":@([view isKindOfClass:UIButton.class] && ((UIButton*)view).menu != nil)}];
+            [rows addObject:@{@"class": name,
+                              @"parent": view.superview ? NSStringFromClass(view.superview.class) : @"",
+                              @"frame": NSStringFromCGRect([view convertRect:view.bounds toView:scope]),
+                              @"hidden": @(view.hidden),
+                              @"alpha": @(view.alpha),
+                              @"interactive": @(view.userInteractionEnabled),
+                              @"visible": @(NFBVisibleInWindow(view)),
+                              @"semantic": semantic,
+                              @"hasUIKitMenu": @([view isKindOfClass:UIButton.class] && ((UIButton*)view).menu != nil)}];
         }
         BOOL contractCandidate = ([name hasPrefix:@"XDesignSystem."] || [name containsString:@"Immersive"] ||
                                   NFBIsKnownPlayerToolbar(view) || NFBIsInlineActionsRow(view));
@@ -1217,24 +1238,36 @@ NSDictionary* NFBVisualDebugEvidence(UIView* selected) {
             [interfaces addObjectsFromArray:NFBVisualMethodEvidence(view.class)];
         }
         for (UIView* child in view.subviews) {
-            if (queue.count >= 192) { limited = YES; break; }
+            if (queue.count >= 192) {
+                limited = YES;
+                break;
+            }
             [queue addObject:child];
         }
     }
     NSUInteger toolbarCount = 0;
     BOOL toolbarLimited = NO;
-    if (card) { NFBUniqueCardToolbar(card, &toolbarLimited, &toolbarCount); }
+    if (card) {
+        NFBUniqueCardToolbar(card, &toolbarLimited, &toolbarCount);
+    }
     NSUInteger native = owner ? NFBVisualNativeCount(full ? (card ?: owner) : owner) : 0;
     NSArray* media = owner ? NFBMediaForOwner(owner, full) : nil;
-    return @{@"context":context,@"scopeClass":NSStringFromClass(scope.class),
-        @"ownerClass":owner ? NSStringFromClass(owner.class) : @"",
-        @"ownerFrame":owner ? NSStringFromCGRect([owner convertRect:owner.bounds toView:selected.window]) : @"",
-        @"modelBound":@(media.count>0),@"videoCount":@(media.count),
-        @"nativeControls":@(native==NSUIntegerMax ? 0 : native),@"nativeScanLimited":@(native==NSUIntegerMax),
-        @"nativeDownloadLabels":@(nativeLabels),@"toolbarCandidates":@(toolbarCount),
-        @"toolbarScanLimited":@(toolbarLimited),@"scanLimited":@(limited),
-        @"visited":@(queue.count),@"controls":rows,@"runtimeSignatures":interfaces,
-        @"trayMutationVerified":@NO};
+    return @{@"context": context,
+             @"scopeClass": NSStringFromClass(scope.class),
+             @"ownerClass": owner ? NSStringFromClass(owner.class) : @"",
+             @"ownerFrame": owner ? NSStringFromCGRect([owner convertRect:owner.bounds toView:selected.window]) : @"",
+             @"modelBound": @(media.count > 0),
+             @"videoCount": @(media.count),
+             @"nativeControls": @(native == NSUIntegerMax ? 0 : native),
+             @"nativeScanLimited": @(native == NSUIntegerMax),
+             @"nativeDownloadLabels": @(nativeLabels),
+             @"toolbarCandidates": @(toolbarCount),
+             @"toolbarScanLimited": @(toolbarLimited),
+             @"scanLimited": @(limited),
+             @"visited": @(queue.count),
+             @"controls": rows,
+             @"runtimeSignatures": interfaces,
+             @"trayMutationVerified": @NO};
 }
 
 NSString* NFBInspectTarget(UIView* selected) {
@@ -1250,7 +1283,7 @@ NSString* NFBInspectTarget(UIView* selected) {
     NSArray* actions = NFBRowActions(owner, objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey));
     UIButton* menu = NFBVisualDebugMenu(selected, owner);
     NSUInteger native = NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(owner) ?: owner) : owner);
-    NSString* nativeLabel = native == NSUIntegerMax ? @"扫描受限" : [NSString stringWithFormat:@"%lu",(unsigned long)native];
+    NSString* nativeLabel = native == NSUIntegerMax ? @"扫描受限" : [NSString stringWithFormat:@"%lu", (unsigned long)native];
     return [NSString stringWithFormat:@"%@ · 视频=%lu · 控件=%lu · 原生下载=%@ · 一级菜单=%@",
                                       full ? @"全屏" : (NFBIsInlineActionsRow(owner) ? @"帖子底栏" : @"帖子"),
                                       (unsigned long)media.count, (unsigned long)actions.count, nativeLabel,
@@ -1275,8 +1308,7 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
     }
     NSUInteger nativeCount = NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(owner) ?: owner) : owner);
     if (nativeCount) {
-        *message = nativeCount == NSUIntegerMax ? @"原生控件扫描受限，无法确认安全空位" :
-            @"原生下载控件存在（包括隐藏状态），保留宿主访问检查";
+        *message = nativeCount == NSUIntegerMax ? @"原生控件扫描受限，无法确认安全空位" : @"原生下载控件存在（包括隐藏状态），保留宿主访问检查";
         return nil;
     }
     __weak UIView* weakOwner = owner;
@@ -1379,7 +1411,7 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
     [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
                 UIView* current = weakOwner;
                 if (current.window && !NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(current) ?: current) : current) &&
-                                                     [NFBMediaForOwner(current, full) isEqual:media])
+                    [NFBMediaForOwner(current, full) isEqual:media])
                     NFBStartDownload(current, full);
             }]
         forControlEvents:UIControlEventTouchUpInside];
