@@ -9,3 +9,7 @@ void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView);
 NSArray* NFBDownloadableMediaFromStatus(id status);
 NSString* NFBPluginDownloadItemTitle(void);
 BOOL NFBContainsPluginDownloadItem(NSArray* items);
+
+// Manual visual debugging only.
+NSString* NFBInspectTarget(UIView* selected);
+dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message);

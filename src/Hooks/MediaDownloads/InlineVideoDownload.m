@@ -9,6 +9,7 @@ static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
 static char NFBInlineLayoutKey;
 static char NFBInlineUpdatingKey;
+static char NFBVisualPreviewKey;
 static char NFBMenuOwnerKey;
 static char NFBMenuMediaKey;
 
@@ -587,7 +588,7 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
 }
 
 void NFBUpdateInlineVideoDownload(UIView* row) {
-    if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey))
+    if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey) || objc_getAssociatedObject(row, &NFBVisualPreviewKey))
         return;
     objc_setAssociatedObject(row, &NFBInlineUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     @try {
@@ -759,7 +760,7 @@ void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView) {
 }
 
 void NFBUpdateFullscreenVideoDownload(UIView* controls) {
-    if (![NSThread isMainThread] || objc_getAssociatedObject(controls, &NFBInlineUpdatingKey))
+    if (![NSThread isMainThread] || objc_getAssociatedObject(controls, &NFBInlineUpdatingKey) || objc_getAssociatedObject(controls, &NFBVisualPreviewKey))
         return;
     objc_setAssociatedObject(controls, &NFBInlineUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     @try {
@@ -845,4 +846,172 @@ BOOL NFBContainsPluginDownloadItem(NSArray* items) {
             return YES;
     }
     return NO;
+}
+
+#pragma mark - Opt-in visual debugging (not used by production hooks)
+
+static UIView* NFBVisualDebugOwner(UIView* selected, BOOL* fullscreen) {
+    for (UIView* view = selected; view && view.window; view = view.superview) {
+        NSString* name = NSStringFromClass(view.class);
+        if (NFBIsInlineActionsRow(view)) {
+            *fullscreen = NO;
+            return view;
+        }
+        if ([name containsString:@"VideoControlsView"] || [name containsString:@"BottomBarControls"]) {
+            *fullscreen = YES;
+            return view;
+        }
+        if (NFBIsStatusView(view)) {
+            *fullscreen = NO;
+            return view;
+        }
+    }
+    return nil;
+}
+
+static UIButton* NFBVisualDebugMenu(UIView* selected, UIView* owner) {
+    for (UIView* view = selected; view && view != owner; view = view.superview) {
+        if ([view isKindOfClass:UIButton.class] && NFBIsMore(view) && ((UIButton*)view).menu)
+            return (UIButton*)view;
+    }
+    return nil;
+}
+
+NSString* NFBInspectTarget(UIView* selected) {
+    BOOL full = NO;
+    UIView* owner = NFBVisualDebugOwner(selected, &full);
+    if (!owner)
+        return @"未识别下载宿主，请点选帖子操作栏、更多或全屏工具栏";
+    NSArray* media = NFBMediaForOwner(owner, full);
+    NSArray* actions = NFBRowActions(owner, objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey));
+    UIButton* menu = NFBVisualDebugMenu(selected, owner);
+    __block NSUInteger native = 0;
+    for (UIView* action in actions)
+        if (NFBIsNativeDownload(action))
+            native++;
+    return [NSString stringWithFormat:@"%@ · 视频=%lu · 控件=%lu · 原生下载=%lu · 一级菜单=%@",
+                                      full ? @"全屏" : (NFBIsInlineActionsRow(owner) ? @"帖子底栏" : @"帖子"),
+                                      (unsigned long)media.count, (unsigned long)actions.count, (unsigned long)native,
+                                      menu ? (NFBIsDownloadAction(menu.menu.children.firstObject) ? @"已存在" : @"可检查") : @"未命中"];
+}
+
+dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
+    BOOL full = NO;
+    UIView* owner = NFBVisualDebugOwner(selected, &full);
+    NSArray* media = owner ? NFBMediaForOwner(owner, full) : nil;
+    if (!owner.window || !media.count || ![BHTSettings boolForKey:@"download_videos"]) {
+        *message = @"没有已确认的视频模型，或视频下载开关未开启";
+        return nil;
+    }
+    __weak UIView* weakOwner = owner;
+    UIButton* menu = NFBVisualDebugMenu(selected, owner);
+    if (menu) {
+        UIMenu* original = menu.menu;
+        if (NFBMenuWithoutDownload(original) != original) {
+            *message = @"菜单已有正式下载入口，不重复添加";
+            return nil;
+        }
+        for (UIMenuElement* item in original.children) {
+            if ([item.title isEqual:@"下载"] || [item.title.lowercaseString isEqual:@"download"]) {
+                *message = @"检测到原生下载，保留原生访问检查";
+                return nil;
+            }
+        }
+        UIAction* action = [UIAction actionWithTitle:@"下载"
+                                               image:[UIImage systemImageNamed:@"arrow.down"]
+                                          identifier:@"XEnhance.VisualDebug.Download"
+                                             handler:^(__unused UIAction* sender) {
+                                                 UIView* current = weakOwner;
+                                                 if (current.window && [NFBMediaForOwner(current, full) isEqual:media])
+                                                     NFBStartDownload(current, full);
+                                             }];
+        UIMenu* applied = [original menuByReplacingChildren:[@[action] arrayByAddingObjectsFromArray:original.children]];
+        menu.menu = applied;
+        __weak UIButton* weakMenu = menu;
+        *message = @"一级菜单临时入口已安装，点击更多验证";
+        return ^{
+            UIButton* current = weakMenu;
+            if (current.menu == applied)
+                current.menu = original;
+            else if ([current.menu.children containsObject:action]) {
+                NSMutableArray* children = [current.menu.children mutableCopy];
+                [children removeObjectIdenticalTo:action];
+                current.menu = [current.menu menuByReplacingChildren:children];
+            }
+        };
+    }
+    if (!full && !NFBIsInlineActionsRow(owner)) {
+        *message = @"请直接点选帖子底部操作栏或更多按钮";
+        return nil;
+    }
+    UIButton* production = objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey);
+    if (production.superview) {
+        *message = @"正式下载控件已挂载，不叠加预览";
+        return nil;
+    }
+    NSArray<UIView*>* actions = NFBRowActions(owner, nil);
+    if (actions.count < 2 || actions.count > 64 || CGRectGetHeight(owner.bounds) > 90) {
+        *message = @"无法确认操作栏布局";
+        return nil;
+    }
+    for (UIView* action in actions) {
+        if (NFBIsNativeDownload(action) || [action isKindOfClass:XEnhanceVideoRowAction.class]) {
+            *message = @"已有原生或正式下载按钮，保留其状态";
+            return nil;
+        }
+    }
+    BOOL rtl = owner.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGRect slot = CGRectZero;
+    if (full) {
+        NFBInlineRect occupied[64], placement;
+        for (NSUInteger i = 0; i < actions.count; i++)
+            occupied[i] = NFBInlineRectFromCGRect(CGRectInset([actions[i] convertRect:actions[i].bounds toView:owner], -2, -2));
+        CGFloat center = CGRectGetMidY([actions.lastObject convertRect:actions.lastObject.bounds toView:owner]);
+        if (NFBFindInlineDownloadSlot(NFBInlineRectFromCGRect(owner.bounds), occupied, actions.count, center, rtl, &placement))
+            slot = CGRectMake(placement.x, placement.y, placement.width, placement.height);
+    } else {
+        NSUInteger index = [actions indexOfObjectPassingTest:^BOOL(UIView* view, NSUInteger idx, BOOL* stop) {
+            return NFBIsShare(view);
+        }];
+        if (index != NSNotFound) {
+            CGRect share = [actions[index] convertRect:actions[index].bounds toView:owner];
+            CGFloat edge = rtl ? CGRectGetMaxX(share) : CGRectGetMinX(share);
+            CGFloat other = rtl ? CGRectGetMaxX(owner.bounds) : CGRectGetMinX(owner.bounds);
+            if ((!rtl && index > 0) || (rtl && index + 1 < actions.count)) {
+                UIView* neighbor = actions[rtl ? index + 1 : index - 1];
+                CGRect rect = [neighbor convertRect:neighbor.bounds toView:owner];
+                other = rtl ? CGRectGetMinX(rect) : CGRectGetMaxX(rect);
+            }
+            CGFloat gap = rtl ? other - edge : edge - other;
+            if (gap >= 32) {
+                CGFloat width = MIN(44, gap);
+                slot = CGRectMake(rtl ? edge : edge - width, CGRectGetMinY(owner.bounds), width, MIN(44, CGRectGetHeight(owner.bounds)));
+            }
+        }
+    }
+    if (CGRectIsEmpty(slot)) {
+        *message = @"没有独立安全空位（记录布局，不移动原生按钮）";
+        return nil;
+    }
+    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.accessibilityLabel = @"下载";
+    button.accessibilityIdentifier = @"XEnhance.VisualDebug.Preview";
+    [button setImage:[UIImage systemImageNamed:@"arrow.down"] forState:UIControlStateNormal];
+    button.tintColor = actions.lastObject.tintColor ?: UIColor.labelColor;
+    button.frame = slot;
+    [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
+                UIView* current = weakOwner;
+                if (current.window && [NFBMediaForOwner(current, full) isEqual:media])
+                    NFBStartDownload(current, full);
+            }]
+        forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(owner, &NFBVisualPreviewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [owner addSubview:button];
+    *message = @"临时下载按钮已安装；点击验证，撤销即移除";
+    return ^{
+        [button removeFromSuperview];
+        UIView* current = weakOwner;
+        if (current)
+            objc_setAssociatedObject(current, &NFBVisualPreviewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    };
 }
