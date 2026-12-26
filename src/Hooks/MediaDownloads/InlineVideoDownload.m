@@ -9,6 +9,7 @@
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
 static char NFBInlineLayoutKey;
+static char NFBInlineRowMediaKey;
 static char NFBInlineUpdatingKey;
 static char NFBVisualPreviewKey;
 static char NFBVisualMenuPreviewKey;
@@ -250,43 +251,9 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
 }
 @end
 
-// Add a control class to the host's own model-driven factory, without replacing
-// native buttons or modifying their layout. Unknown ABIs retain the fallback.
-static NSArray* (*NFBOriginalActionFactory)(id, SEL, id, NSUInteger, NSUInteger, id);
-static NSArray* NFBActionFactory(id receiver, SEL selector, id model, NSUInteger options,
-                                 NSUInteger displayType, id account) {
-    NSArray* original = NFBOriginalActionFactory(receiver, selector, model, options, displayType, account);
-    if (![original isKindOfClass:NSArray.class] ||
-        ![BHTSettings boolForKey:@"download_videos"] ||
-        !NFBDownloadableMediaFromStatus(model).count ||
-        [original containsObject:XEnhanceVideoRowAction.class])
-        return original;
-    NSUInteger index = [original indexOfObjectPassingTest:^BOOL(id item, NSUInteger idx, BOOL* stop) {
-        return object_isClass(item) &&
-               [NSStringFromClass(item).lowercaseString containsString:@"share"];
-    }];
-    if (index == NSNotFound)
-        return original;
-    NSMutableArray* result = [original mutableCopy];
-    [result insertObject:XEnhanceVideoRowAction.class atIndex:index];
-    return [result copy];
-}
-
-__attribute__((constructor)) static void NFBInstallActionFactory(void) {
-    Class host = objc_getClass("TTAStatusInlineActionsView");
-    SEL selector = NSSelectorFromString(@"_t1_inlineActionViewClassesForViewModel:options:displayType:account:");
-    Method method = host ? class_getClassMethod(host, selector) : NULL;
-    if (!method)
-        return;
-    NSMethodSignature* sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
-    if (sig.numberOfArguments != 6 || sig.methodReturnType[0] != '@' ||
-        [sig getArgumentTypeAtIndex:2][0] != '@' ||
-        strcmp([sig getArgumentTypeAtIndex:3], @encode(NSUInteger)) != 0 ||
-        strcmp([sig getArgumentTypeAtIndex:4], @encode(NSUInteger)) != 0 ||
-        [sig getArgumentTypeAtIndex:5][0] != '@')
-        return;
-    MSHookMessageEx(object_getClass(host), selector, (IMP)NFBActionFactory, (IMP*)&NFBOriginalActionFactory);
-}
+// The host factory is no longer hooked. Use the actual mounted row and
+// its live media model; a speculative factory class can create an invisible
+// or disabled action slot and prevent the independent button from appearing.
 
 static BOOL NFBIsStatusView(UIView* view) {
     return [view isKindOfClass:objc_getClass("T1StandardStatusView")] ||
@@ -545,6 +512,7 @@ static NFBInlineRect NFBInlineRectFromCGRect(CGRect rect) {
 
 @interface NFBActionPlacement : NSObject
 @property (nonatomic, weak) UIView* view;
+@property (nonatomic, weak) UIView* originalParent;
 @property (nonatomic, assign) CGPoint originalCenter;
 @property (nonatomic, assign) CGPoint appliedCenter;
 @property (nonatomic, assign) CGAffineTransform originalTransform;
@@ -553,11 +521,11 @@ static NFBInlineRect NFBInlineRectFromCGRect(CGRect rect) {
 @implementation NFBActionPlacement
 @end
 
-void NFBRestoreInlineVideoDownload(UIView* row) {
+static void NFBRevertRowTransform(UIView* row) {
     NSArray<NFBActionPlacement*>* placements = objc_getAssociatedObject(row, &NFBInlineLayoutKey);
     for (NFBActionPlacement* placement in placements) {
         UIView* view = placement.view;
-        if (!view)
+        if (!view || view.superview != placement.originalParent)
             continue;
         // A host relayout/reuse may already have overwritten our geometry.
         if (CGPointEqualToPoint(view.center, placement.appliedCenter))
@@ -566,6 +534,11 @@ void NFBRestoreInlineVideoDownload(UIView* row) {
             view.transform = placement.originalTransform;
     }
     objc_setAssociatedObject(row, &NFBInlineLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+void NFBRestoreInlineVideoDownload(UIView* row) {
+    if (objc_getAssociatedObject(row, &NFBInlineUpdatingKey)) return;
+    NFBRevertRowTransform(row);
 }
 
 static UIButton* NFBDownloadButton(UIView* owner, BOOL fullscreen) {
@@ -580,8 +553,14 @@ static UIButton* NFBDownloadButton(UIView* owner, BOOL fullscreen) {
         [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
                     UIView* current = weakOwner;
                     UIView* scope = fullscreen ? (NFBContainingImmersiveCard(current) ?: current) : current;
-                    if (current.window && (!fullscreen || !NFBVisualNativeCount(scope)))
-                        NFBStartDownload(current, fullscreen);
+                    if (!current.window) return;
+                    if (fullscreen) {
+                        if (!NFBVisualNativeCount(scope)) NFBStartDownload(current, YES);
+                    } else {
+                        NSArray* bound = objc_getAssociatedObject(current, &NFBInlineRowMediaKey);
+                        if (bound.count && [NFBInlineVideos(current) isEqualToArray:bound])
+                            NFBStartDownload(current, NO);
+                    }
                 }]
             forControlEvents:UIControlEventTouchUpInside];
         objc_setAssociatedObject(owner, &NFBInlineDownloadButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -609,6 +588,30 @@ static NSArray<UIView*>* NFBRowActions(UIView* row, UIButton* plugin) {
     }];
 }
 
+@interface NFBInlineStackState : NSObject
+@property(nonatomic,weak) UIStackView* stack;
+@property(nonatomic,assign) UIStackViewDistribution originalDistribution;
+@property(nonatomic,assign) UIStackViewDistribution appliedDistribution;
+@property(nonatomic,assign) CGFloat originalSpacing;
+@property(nonatomic,assign) CGFloat appliedSpacing;
+@end
+@implementation NFBInlineStackState
+@end
+static char NFBInlineStackStateKey;
+
+static void NFBRemoveRowButton(UIView* row, UIButton* button) {
+    NFBInlineStackState* state = objc_getAssociatedObject(row, &NFBInlineStackStateKey);
+    UIStackView* stack = state.stack;
+    if (stack) {
+        if (button && [stack.arrangedSubviews containsObject:button]) [stack removeArrangedSubview:button];
+        if (stack.distribution == state.appliedDistribution) stack.distribution = state.originalDistribution;
+        if (fabs(stack.spacing - state.appliedSpacing) < .01) stack.spacing = state.originalSpacing;
+    }
+    [button removeFromSuperview];
+    objc_setAssociatedObject(row, &NFBInlineStackStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(row, &NFBInlineRowMediaKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
 static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIView* share,
                                    UIButton* button) {
     UIStackView* stack = nil;
@@ -621,8 +624,7 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
             break;
     }
     if (!stack || stack.axis != UILayoutConstraintAxisHorizontal ||
-        stack.distribution != UIStackViewDistributionFillEqually ||
-        stack.bounds.size.width < 32 * (actions.count + 1) + stack.spacing * actions.count)
+        stack.bounds.size.width < 28 * (actions.count + 1))
         return NO;
     NSMutableSet* units = [NSMutableSet new];
     UIView* shareUnit = nil;
@@ -643,12 +645,31 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
     }
     if (!shareUnit)
         return NO;
-    // UIStackView's arranged order is semantic: insert before share in both
-    // directions. Only use fillEqually, where the host can resize all actions.
+    // Let the stack reflow *all* its confirmed action units; do not require
+    // a previously empty gap or replace any native button.
+    NFBInlineStackState* state = objc_getAssociatedObject(row, &NFBInlineStackStateKey);
+    if (state.stack != stack) {
+        if (state) NFBRemoveRowButton(row, button);
+        state = [NFBInlineStackState new];
+        state.stack = stack;
+        state.originalDistribution = stack.distribution;
+        state.originalSpacing = stack.spacing;
+        objc_setAssociatedObject(row, &NFBInlineStackStateKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else {
+        if (stack.distribution != state.appliedDistribution) state.originalDistribution = stack.distribution;
+        if (fabs(stack.spacing - state.appliedSpacing) >= .01) state.originalSpacing = stack.spacing;
+    }
+    state.appliedDistribution = UIStackViewDistributionFillEqually;
+    state.appliedSpacing = MAX(0, MIN(state.originalSpacing,
+        (CGRectGetWidth(stack.bounds) - 28 * (actions.count + 1)) / actions.count));
+    if (stack.distribution != state.appliedDistribution) stack.distribution = state.appliedDistribution;
+    if (fabs(stack.spacing - state.appliedSpacing) >= .01) stack.spacing = state.appliedSpacing;
     NSUInteger shareIndex = [stack.arrangedSubviews indexOfObject:shareUnit];
     NSUInteger currentIndex = [stack.arrangedSubviews indexOfObject:button];
-    if (currentIndex != NSNotFound && currentIndex + 1 == shareIndex)
+    if (currentIndex != NSNotFound && currentIndex + 1 == shareIndex) {
+        button.hidden = NO;
         return YES;
+    }
     if (currentIndex != NSNotFound) {
         [stack removeArrangedSubview:button];
         [button removeFromSuperview];
@@ -659,73 +680,163 @@ static BOOL NFBInstallInEqualStack(UIView* row, NSArray<UIView*>* actions, UIVie
     return YES;
 }
 
+static NSUInteger NFBInlineShareIndex(UIView* row, NSArray<UIView*>* actions, BOOL rtl) {
+    NSUInteger share = [actions indexOfObjectPassingTest:^BOOL(UIView* view, NSUInteger idx, BOOL* stop) {
+        (void)idx; (void)stop;
+        return NFBIsShare(view);
+    }];
+    if (share != NSNotFound) return share;
+    // Some newer builds expose the native share control through the row's
+    // object getter but omit labels. Match its actual descendant, not a class guess.
+    for (NSString* getter in @[@"shareButton", @"shareActionView", @"shareActionButton"]) {
+        id candidate = NFBObjectGetter(row, getter);
+        if (![candidate isKindOfClass:UIView.class]) continue;
+        for (NSUInteger i = 0; i < actions.count; i++)
+            if (actions[i] == candidate || [candidate isDescendantOfView:actions[i]] ||
+                [actions[i] isDescendantOfView:candidate]) return i;
+    }
+    // In a recognized status action row, the trailing action is the share
+    // position on current X builds. Preserve physical order even when its
+    // label is unavailable; never use this inference on an arbitrary view.
+    if (NFBIsInlineActionsRow(row) && actions.count >= 3)
+        return rtl ? 0 : actions.count - 1;
+    return NSNotFound;
+}
+
+// Move each complete action unit (icon plus native count/touch container),
+// not an inner icon out of its enclosing hit region. Find the deepest
+// common parent, then map each action to its unique immediate child.
+static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* actions, UIView** commonParent) {
+    UIView* common = actions.firstObject.superview;
+    while (common && (common == row || [common isDescendantOfView:row])) {
+        BOOL all = YES;
+        for (UIView* action in actions) if (![action isDescendantOfView:common]) { all = NO; break; }
+        if (all) break;
+        if (common == row) return nil;
+        common = common.superview;
+    }
+    if (!common || (common != row && ![common isDescendantOfView:row])) return nil;
+    NSMutableArray<UIView*>* units = [NSMutableArray new];
+    for (UIView* action in actions) {
+        UIView* unit = action;
+        while (unit.superview && unit.superview != common) unit = unit.superview;
+        if (unit.superview != common || [units containsObject:unit]) return nil;
+        [units addObject:unit];
+    }
+    if (commonParent) *commonParent = common;
+    return units;
+}
+
+static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
+                                  UIButton* button) {
+    if (actions.count < 2 || actions.count > 12 || insertion > actions.count) return NO;
+    UIView* common = nil;
+    NSArray<UIView*>* units = NFBInlineMovableUnits(row, actions, &common);
+    if (units.count != actions.count) return NO;
+    CGRect available = CGRectIntersection(row.bounds, [common convertRect:common.bounds toView:row]);
+    NFBInlineRect original[12], expanded[13];
+    for (NSUInteger i = 0; i < units.count; i++)
+        original[i] = NFBInlineRectFromCGRect([units[i] convertRect:units[i].bounds toView:row]);
+    if (!NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
+        return NO;
+    NSMutableArray<NFBActionPlacement*>* placements = [NSMutableArray new];
+    // Plan the entire row before writing a single native property.
+    for (NSUInteger i = 0; i < units.count; i++) {
+        UIView* action = units[i];
+        UIView* parent = action.superview;
+        if (!parent || ![action isDescendantOfView:row]) return NO;
+        NFBInlineRect target = expanded[i < insertion ? i : i + 1];
+        CGFloat scale = MIN(1, target.width / original[i].width);
+        scale = MIN(scale, target.height / original[i].height);
+        if (!isfinite(scale) || scale <= 0) return NO;
+        CGPoint sourceMid = [row convertPoint:CGPointMake(original[i].x + original[i].width/2,
+                                                           original[i].y + original[i].height/2) toView:parent];
+        CGPoint targetMid = [row convertPoint:CGPointMake(target.x + target.width/2,
+                                                           target.y + target.height/2) toView:parent];
+        NFBActionPlacement* placement = [NFBActionPlacement new];
+        placement.view = action;
+        placement.originalParent = parent;
+        placement.originalCenter = action.center;
+        placement.originalTransform = action.transform;
+        placement.appliedCenter = CGPointMake(action.center.x + targetMid.x - sourceMid.x,
+                                               action.center.y + targetMid.y - sourceMid.y);
+        placement.appliedTransform = CGAffineTransformScale(action.transform, scale, scale);
+        [placements addObject:placement];
+    }
+    objc_setAssociatedObject(row, &NFBInlineLayoutKey, placements, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [UIView performWithoutAnimation:^{
+        for (NFBActionPlacement* placement in placements) {
+            placement.view.transform = placement.appliedTransform;
+            placement.view.center = placement.appliedCenter;
+        }
+        NFBInlineRect slot = expanded[insertion];
+        if (button.superview != row) [row addSubview:button];
+        button.frame = CGRectMake(slot.x, slot.y, slot.width, slot.height);
+        button.hidden = NO;
+        [row bringSubviewToFront:button];
+    }];
+    return YES;
+}
+
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey) || objc_getAssociatedObject(row, &NFBVisualPreviewKey))
         return;
     objc_setAssociatedObject(row, &NFBInlineUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     @try {
-        NFBRestoreInlineVideoDownload(row);
+        NFBRevertRowTransform(row);
         UIButton* button = objc_getAssociatedObject(row, &NFBInlineDownloadButtonKey);
-        if (![BHTSettings boolForKey:@"download_videos"] || !row.window || row.hidden ||
-            CGRectIsEmpty(row.bounds) || !NFBInlineVideos(row).count) {
-            [button removeFromSuperview];
+        NSArray* media = [BHTSettings boolForKey:@"download_videos"] && row.window && !row.hidden &&
+            !CGRectIsEmpty(row.bounds) ? NFBInlineVideos(row) : @[];
+        if (!media.count) {
+            NFBRemoveRowButton(row, button);
             return;
         }
         __block BOOL factoryOwnsRow = NO;
         EnumerateSubviewsRecursively(row, ^(UIView* view) {
-            if ([view isKindOfClass:XEnhanceVideoRowAction.class])
+            if ([view isKindOfClass:XEnhanceVideoRowAction.class] &&
+                NFBIsVisibleInRow(view, row) && ((UIButton*)view).enabled &&
+                CGRectGetWidth(view.bounds) > 0 && CGRectGetHeight(view.bounds) > 0)
                 factoryOwnsRow = YES;
         });
         if (factoryOwnsRow) {
-            [button removeFromSuperview];
+            NFBRemoveRowButton(row, button);
             return;
         }
         NSArray<UIView*>* actions = NFBRowActions(row, button);
+        // An unbound factory action is not a functional slot. Avoid counting
+        // it again in the manual fallback; it must not block the independent button.
+        NSPredicate* native = [NSPredicate predicateWithBlock:^BOOL(UIView* view, NSDictionary* bindings) {
+            (void)bindings;
+            return ![view isKindOfClass:XEnhanceVideoRowAction.class];
+        }];
+        actions = [actions filteredArrayUsingPredicate:native];
         if (actions.count < 2 || actions.count > 12) {
-            [button removeFromSuperview];
+            NFBRemoveRowButton(row, button);
             return;
         }
         BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-        NSUInteger share = [actions indexOfObjectPassingTest:^BOOL(UIView* view, NSUInteger idx, BOOL* stop) {
-            return NFBIsShare(view);
-        }];
+        NSUInteger share = NFBInlineShareIndex(row, actions, rtl);
         if (share == NSNotFound) {
-            [button removeFromSuperview];
+            NFBRemoveRowButton(row, button);
             return;
         }
         button = NFBDownloadButton(row, NO);
         button.tintColor = actions[share].tintColor ?: UIColor.secondaryLabelColor;
-        if (NFBInstallInEqualStack(row, actions, actions[share], button))
+        button.accessibilityLabel = @"下载";
+        if (NFBInstallInEqualStack(row, actions, actions[share], button)) {
+            objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             return;
-        if ([button.superview isKindOfClass:UIStackView.class])
-            [button removeFromSuperview];
-        CGRect slot = CGRectZero;
-        {
-            // A free slot is acceptable only immediately next to share.
-            CGRect shareRect = [actions[share] convertRect:actions[share].bounds toView:row];
-            CGFloat edge = rtl ? CGRectGetMaxX(shareRect) : CGRectGetMinX(shareRect);
-            CGFloat other = rtl ? CGRectGetMaxX(row.bounds) : CGRectGetMinX(row.bounds);
-            if ((!rtl && share > 0) || (rtl && share + 1 < actions.count)) {
-                UIView* neighbor = actions[rtl ? share + 1 : share - 1];
-                CGRect r = [neighbor convertRect:neighbor.bounds toView:row];
-                other = rtl ? CGRectGetMinX(r) : CGRectGetMaxX(r);
-            }
-            CGFloat gap = rtl ? other - edge : edge - other;
-            if (gap < 32) {
-                [button removeFromSuperview];
-                return;
-            }
-            CGFloat width = fmin(44, gap);
-            slot = CGRectMake(rtl ? edge : edge - width, CGRectGetMinY(row.bounds),
-                              width, fmin(44, CGRectGetHeight(row.bounds)));
         }
-        button = NFBDownloadButton(row, NO);
-        if (button.superview != row)
-            [row addSubview:button];
-        button.frame = slot;
-        button.tintColor = actions[share].tintColor ?: UIColor.secondaryLabelColor;
-        button.hidden = NO;
-        [row bringSubviewToFront:button];
+        if (objc_getAssociatedObject(row, &NFBInlineStackStateKey))
+            NFBRemoveRowButton(row, button);
+        // Physical left-to-right order: before share in LTR, after it in RTL.
+        // No free-space check: reflow all controls into count+1 slots.
+        NSUInteger insertion = rtl ? share + 1 : share;
+        if (!NFBApplyExpandedRow(row, actions, insertion, button)) {
+            NFBRemoveRowButton(row, button);
+            return;
+        }
+        objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     } @finally {
         objc_setAssociatedObject(row, &NFBInlineUpdatingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }

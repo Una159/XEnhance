@@ -58,14 +58,14 @@ static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineR
         insertion > count || bounds.height < 24)
         return false;
     const double width = bounds.width / (count + 1);
-    if (width < 32)
+    if (width < 28)
         return false;
     for (size_t i = 0; i < count; ++i) {
         if (!NFBInlineRectValid(actions[i]))
             return false;
-        // A large native control cannot be squeezed until unreadable.
-        if (actions[i].width > width / 0.70)
-            return false;
+        // Existing action widths are not reserved space. They may include
+        // wide touch regions or count labels. The expanded layout allocates
+        // an independent slot and scales only if its content exceeds it.
         if (fabs((actions[i].y + actions[i].height / 2) - (actions[0].y + actions[0].height / 2)) > 12)
             return false;
         if (i && actions[i].x < actions[i - 1].x)
@@ -73,13 +73,18 @@ static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineR
     }
     for (size_t i = 0; i <= count; ++i) {
         const double x = bounds.x + width * i;
+        const double usable = width - 0.5; // half-point separation avoids fractional-pixel overlap
         if (i == insertion) {
             double height = fmin(44, bounds.height);
-            output[i] = (NFBInlineRect){x, bounds.y + (bounds.height - height) / 2, width, height};
+            output[i] = (NFBInlineRect){x + .25, bounds.y + (bounds.height - height) / 2, usable, height};
         } else {
             NFBInlineRect native = actions[i < insertion ? i : i - 1];
-            double w = fmin(native.width, width);
-            output[i] = (NFBInlineRect){x + (width - w) / 2, native.y, w, native.height};
+            double w = fmin(native.width, usable);
+            double scale = w / native.width;
+            double h = fmin(bounds.height, native.height * scale);
+            double center = fmin(fmax(native.y + native.height / 2, bounds.y + h / 2),
+                                 bounds.y + bounds.height - h / 2);
+            output[i] = (NFBInlineRect){x + (width - w) / 2, center - h / 2, w, h};
         }
     }
     return true;
