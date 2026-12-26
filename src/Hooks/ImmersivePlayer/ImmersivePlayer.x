@@ -153,8 +153,14 @@
 
 %hook _TtC14T1TwitterSwift17ImmersiveCardView
 
+- (void)layoutSubviews {
+    %orig;
+    NFBUpdateImmersiveCardDownload((UIView*)self);
+}
+
 - (void)didMoveToWindow {
     %orig;
+    NFBUpdateImmersiveCardDownload((UIView*)self);
 
     if (!self.window || objc_getAssociatedObject(self, kBHTTwoFingerTapKey)) {
         return;

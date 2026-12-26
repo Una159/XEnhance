@@ -43,6 +43,23 @@ static NSArray* NFBClassPath(UIView* view) {
     self.selected = nil;
     self.record = nil;
 }
+// Preserve a value-only snapshot after the host dismisses/reuses a
+// selected view. It can still be saved/exported, never previewed again.
+- (void)invalidateSelection:(NSString*)reason {
+    NSMutableDictionary* evidence = [self.record mutableCopy];
+    BOOL installed = self.rollback != nil;
+    [self clearSelection];
+    if (evidence) {
+        evidence[@"selectionExpired"] = @YES;
+        evidence[@"expiryReason"] = reason ?: @"宿主控件已离开";
+        if (installed) {
+            evidence[@"preview"] = @"已自动撤销";
+            evidence[@"previewInstalled"] = @NO;
+        }
+        self.record = evidence;
+    }
+    self.status.text = reason;
+}
 - (void)close {
     [self clearSelection];
     [self.timer invalidate];
@@ -64,24 +81,22 @@ static NSArray* NFBClassPath(UIView* view) {
         return;
     }
     UIView* target = self.selected;
-    if (self.record && (!target || target.window != window || target.hidden ||
+    if (self.record && ![self.record[@"selectionExpired"] boolValue] &&
+        (!target || target.window != window || target.hidden ||
                         ![NFBClassPath(target) isEqual:self.record[@"path"]] ||
                         !CGRectEqualToRect(target.bounds, CGRectFromString(self.record[@"bounds"])))) {
-        [self clearSelection];
-        self.status.text = @"控件已离开或复用，请重新点选";
+        [self invalidateSelection:@"控件已离开或复用；仍可保存诊断"];
     }
     if (self.selected) {
         for (UIView* v = self.selected; v && v != window; v = v.superview) {
             if (v.hidden || v.alpha < 0.01) {
-                [self clearSelection];
-                self.status.text = @"控件已隐藏，预览已撤销";
+                [self invalidateSelection:@"控件已隐藏，预览已撤销；仍可保存诊断"];
                 break;
             }
         }
     }
     if (self.selected && self.rollback && !NFBVisualPreviewCurrent(self.selected)) {
-        [self clearSelection];
-        self.status.text = @"视频模型或原生权限状态已变化，预览已撤销";
+        [self invalidateSelection:@"视频模型或原生权限状态已变化，预览已撤销"];
     }
     if (self.selected) {
         CGRect rect = [self.selected convertRect:self.selected.bounds toView:window];
@@ -89,8 +104,7 @@ static NSArray* NFBClassPath(UIView* view) {
         self.outline.hidden = CGRectIsNull(visible) || CGRectIsEmpty(visible);
         if (!self.outline.hidden) self.outline.frame = visible;
         if ((self.outline.hidden || !CGRectEqualToRect(rect, CGRectFromString(self.record[@"windowFrame"]))) && self.rollback) {
-            [self clearSelection];
-            self.status.text = @"控件已不可见，预览已撤销";
+            [self invalidateSelection:@"控件已不可见，预览已撤销"];
         }
     }
     if (window.subviews.lastObject != self.panel) {
@@ -129,7 +143,8 @@ static NSArray* NFBClassPath(UIView* view) {
     }
     self.selected = target;
     NSString* result = NFBInspectTarget(target);
-    self.record = @{@"schema": @1, @"project": @"XEnhance", @"hostVersion": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"未知", @"path": NFBClassPath(target), @"bounds": NSStringFromCGRect(target.bounds), @"windowFrame": NSStringFromCGRect([target convertRect:target.bounds toView:self.window]), @"diagnosis": result ?: @"未匹配", @"preview": @"未执行"};
+    self.record = @{@"schema": @1, @"project": @"XEnhance", @"hostVersion": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"未知", @"path": NFBClassPath(target), @"bounds": NSStringFromCGRect(target.bounds), @"windowFrame": NSStringFromCGRect([target convertRect:target.bounds toView:self.window]), @"diagnosis": result ?: @"未匹配", @"preview": @"未执行",
+        @"evidence": NFBVisualDebugEvidence(target), @"selectionExpired": @NO};
     self.outline = [[UIView alloc] initWithFrame:[target convertRect:target.bounds toView:self.window]];
     self.outline.userInteractionEnabled = NO;
     self.outline.layer.borderColor = UIColor.systemOrangeColor.CGColor;
@@ -189,7 +204,7 @@ static NSArray* NFBClassPath(UIView* view) {
 }
 - (void)save {
     [self tick];
-    if (!self.record || !self.selected) {
+    if (!self.record) {
         self.status.text = @"无有效点选记录";
         return;
     }
@@ -202,7 +217,10 @@ static NSArray* NFBClassPath(UIView* view) {
     self.status.text = [NSString stringWithFormat:@"已保存 %lu 条诊断规则（不自动执行）", (unsigned long)rules.count];
 }
 - (void)exportRules {
-    NSDictionary* payload = @{@"schema": @1, @"project": @"XEnhance", @"rules": [self rules]};
+    [self tick];
+    NSMutableDictionary* payload = [@{@"schema": @1, @"project": @"XEnhance", @"rules": [self rules]} mutableCopy];
+    if (self.record && ![[self rules] containsObject:self.record])
+        payload[@"unsavedSelection"] = self.record;
     NSData* data = [NSJSONSerialization dataWithJSONObject:payload options:NSJSONWritingPrettyPrinted error:NULL];
     if (!data) {
         self.status.text = @"规则导出失败";

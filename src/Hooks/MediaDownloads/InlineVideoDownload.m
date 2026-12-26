@@ -1,5 +1,6 @@
 #import "InlineVideoDownload.h"
 #import <string.h>
+#import <stdlib.h>
 #import <substrate.h>
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
@@ -13,6 +14,8 @@ static char NFBVisualPreviewKey;
 static char NFBVisualMenuPreviewKey;
 static char NFBMenuOwnerKey;
 static char NFBMenuMediaKey;
+static char NFBCardUpdateKey;
+static char NFBCardUpdateTimeKey;
 
 static id NFBObjectGetter(id object, NSString* name) {
     SEL selector = NSSelectorFromString(name);
@@ -379,6 +382,8 @@ static BOOL NFBIsNativeDownload(UIView* view) {
     return [name containsString:@"download"] || [name containsString:@"下载"];
 }
 
+static NSUInteger NFBVisualNativeCount(UIView* owner);
+
 static BOOL NFBIsMore(UIView* view) {
     NSString* identity = NFBControlIdentity(view);
     return [identity containsString:@"overflow"] || [identity containsString:@"more"] ||
@@ -395,6 +400,71 @@ static BOOL NFBIsVisibleInRow(UIView* view, UIView* row) {
     }
     CGRect frame = [view convertRect:view.bounds toView:row];
     return frame.size.width > 0 && frame.size.height > 0 && CGRectIntersectsRect(row.bounds, frame);
+}
+
+static BOOL NFBIsImmersiveCard(UIView* view) {
+    NSString* name = NSStringFromClass(view.class);
+    return [name isEqualToString:@"T1TwitterSwift.ImmersiveCardView"] ||
+           [name isEqualToString:@"_TtC14T1TwitterSwift17ImmersiveCardView"];
+}
+
+static UIView* NFBContainingImmersiveCard(UIView* view) {
+    for (UIView* v = view; v; v = v.superview)
+        if (NFBIsImmersiveCard(v)) return v;
+    return nil;
+}
+
+static BOOL NFBIsKnownPlayerToolbar(UIView* view) {
+    NSString* name = NSStringFromClass(view.class);
+    return [name containsString:@"VideoControlsView"] || [name containsString:@"BottomBarControls"];
+}
+
+static BOOL NFBVisibleInWindow(UIView* view) {
+    UIWindow* window = view.window;
+    if (!window || window.hidden) return NO;
+    CGRect rect = [view convertRect:view.bounds toView:window];
+    if (CGRectIsEmpty(rect)) return NO;
+    CGRect clipped = CGRectIntersection(window.bounds, rect);
+    for (UIView* v = view; v && v != window; v = v.superview) {
+        if (v.hidden || v.alpha <= 0.01) return NO;
+        if (v.clipsToBounds && v != view)
+            clipped = CGRectIntersection(clipped, [v convertRect:v.bounds toView:window]);
+    }
+    return !CGRectIsNull(clipped) && !CGRectIsEmpty(clipped) &&
+           CGRectGetWidth(clipped) >= CGRectGetWidth(rect)*.6 &&
+           CGRectGetHeight(clipped) >= CGRectGetHeight(rect)*.6;
+}
+
+// Bounded search inside a single immutable card identity. A back button or
+// generic card is only a diagnostic anchor; it is never an insertion target.
+static UIView* NFBUniqueCardToolbar(UIView* card, BOOL* limited, NSUInteger* count) {
+    if (limited) *limited = NO;
+    if (count) *count = 0;
+    if (!NFBIsImmersiveCard(card) || !NFBVisibleInWindow(card)) return nil;
+    NSMutableArray<UIView*>* queue = [NSMutableArray arrayWithObject:card];
+    NSMutableArray<UIView*>* inner = [NSMutableArray new];
+    NSMutableArray<UIView*>* outer = [NSMutableArray new];
+    BOOL truncated = NO;
+    for (NSUInteger i = 0; i < queue.count; i++) {
+        UIView* view = queue[i];
+        if (view != card && (NFBIsImmersiveCard(view) || view.hidden || view.alpha <= 0.01 ||
+                            !view.window)) continue;
+        if (NFBIsKnownPlayerToolbar(view) && NFBVisibleInWindow(view) &&
+            CGRectGetHeight(view.bounds) <= 90 && CGRectGetWidth(view.bounds) >= 64) {
+            if ([NSStringFromClass(view.class) containsString:@"VideoControlsView"]) [inner addObject:view];
+            else [outer addObject:view];
+        }
+        for (UIView* child in view.subviews) {
+            if (queue.count >= 192) { truncated = YES; break; }
+            [queue addObject:child];
+        }
+    }
+    if (limited) *limited = truncated;
+    if (count) *count = inner.count + outer.count;
+    if (truncated || inner.count > 1 || outer.count > 1) return nil;
+    if (inner.count && outer.count && ![inner.firstObject isDescendantOfView:outer.firstObject])
+        return nil;
+    return inner.firstObject ?: outer.firstObject;
 }
 
 static NSArray* NFBFullscreenVideos(UIView* owner) {
@@ -509,7 +579,8 @@ static UIButton* NFBDownloadButton(UIView* owner, BOOL fullscreen) {
         __weak UIView* weakOwner = owner;
         [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
                     UIView* current = weakOwner;
-                    if (current)
+                    UIView* scope = fullscreen ? (NFBContainingImmersiveCard(current) ?: current) : current;
+                    if (current.window && (!fullscreen || !NFBVisualNativeCount(scope)))
                         NFBStartDownload(current, fullscreen);
                 }]
             forControlEvents:UIControlEventTouchUpInside];
@@ -684,13 +755,16 @@ static UIMenu* NFBMenuWithoutDownload(UIMenu* menu) {
     return changed ? [menu menuByReplacingChildren:children] : menu;
 }
 
+static BOOL NFBVisualMenuHasDownload(UIMenu* menu);
+
 // Insert only into an existing UIKit primary menu belonging to this post or
 // player. Native elements (including native download) are never filtered.
 static void NFBUpdatePrimaryMenus(UIView* owner, BOOL fullscreen) {
     NSArray* media = owner.window && [BHTSettings boolForKey:@"download_videos"]
                          ? NFBMediaForOwner(owner, fullscreen)
                          : @[];
-    BOOL enabled = media.count > 0;
+    UIView* nativeScope = fullscreen ? (NFBContainingImmersiveCard(owner) ?: owner) : owner;
+    BOOL enabled = media.count > 0 && !NFBVisualNativeCount(nativeScope);
     NSMutableArray<UIButton*>* candidates = [NSMutableArray new];
     EnumerateSubviewsRecursively(owner, ^(UIView* view) {
         if (![view isKindOfClass:UIButton.class])
@@ -719,19 +793,22 @@ static void NFBUpdatePrimaryMenus(UIView* owner, BOOL fullscreen) {
     for (UIButton* button in candidates) {
         UIMenu* menu = button.menu;
         BOOL hasTopAction = NFBIsDownloadAction(menu.children.firstObject);
-        if (enabled && button == selected && hasTopAction &&
+        UIMenu* cleaned = NFBMenuWithoutDownload(menu);
+        BOOL allowEntry = enabled && button == selected && !NFBVisualMenuHasDownload(cleaned);
+        if (allowEntry && hasTopAction &&
             [objc_getAssociatedObject(button, &NFBMenuOwnerKey) nonretainedObjectValue] == owner &&
             [objc_getAssociatedObject(button, &NFBMenuMediaKey) isEqual:media])
             continue;
-        UIMenu* cleaned = NFBMenuWithoutDownload(menu);
-        if (enabled && button == selected) {
+        if (allowEntry) {
             __weak UIView* weakOwner = owner;
             UIAction* action = [UIAction actionWithTitle:NFBPluginDownloadItemTitle()
                                                    image:[UIImage systemImageNamed:@"arrow.down"]
                                               identifier:@"XEnhance.DownloadVideo"
                                                  handler:^(__unused UIAction* sender) {
                                                      UIView* current = weakOwner;
-                                                     if (current && [NFBMediaForOwner(current, fullscreen) isEqual:media])
+                                                     UIView* scope = fullscreen ? (NFBContainingImmersiveCard(current) ?: current) : current;
+                                                     if (current.window && !NFBVisualNativeCount(scope) &&
+                                                         [NFBMediaForOwner(current, fullscreen) isEqual:media])
                                                          NFBStartDownload(current, fullscreen);
                                                  }];
             cleaned = [cleaned menuByReplacingChildren:[@[action] arrayByAddingObjectsFromArray:cleaned.children]];
@@ -781,12 +858,8 @@ void NFBUpdateFullscreenVideoDownload(UIView* controls) {
             [button removeFromSuperview];
             return;
         }
-        __block BOOL nativePresent = NO;
-        EnumerateSubviewsRecursively(controls, ^(UIView* view) {
-            if (NFBIsNativeDownload(view))
-                nativePresent = YES;
-        });
-        if (nativePresent) {
+        UIView* nativeScope = NFBContainingImmersiveCard(controls) ?: controls;
+        if (NFBVisualNativeCount(nativeScope)) {
             // Preserve native visibility and enabled state, including access checks.
             [button removeFromSuperview];
             return;
@@ -836,6 +909,26 @@ void NFBUpdateFullscreenPrimaryMenu(UIView* bottomBar) {
         NFBUpdateFullscreenVideoDownload(bottomBar);
 }
 
+void NFBUpdateImmersiveCardDownload(UIView* card) {
+    if (![NSThread isMainThread] || !card.window ||
+        objc_getAssociatedObject(card, &NFBCardUpdateKey) ||
+        ![BHTSettings boolForKey:@"download_videos"]) return;
+    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    NSNumber* previous = objc_getAssociatedObject(card, &NFBCardUpdateTimeKey);
+    if (previous && now - previous.doubleValue < .25) return;
+    objc_setAssociatedObject(card, &NFBCardUpdateTimeKey, @(now), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIView* toolbar = NFBUniqueCardToolbar(card, NULL, NULL);
+    if (!toolbar || !NFBFullscreenVideos(toolbar).count) return;
+    objc_setAssociatedObject(card, &NFBCardUpdateKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    @try {
+        if ([NSStringFromClass(toolbar.class) containsString:@"BottomBarControls"])
+            NFBUpdateFullscreenPrimaryMenu(toolbar);
+        else NFBUpdateFullscreenVideoDownload(toolbar);
+    } @finally {
+        objc_setAssociatedObject(card, &NFBCardUpdateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
 NSString* NFBPluginDownloadItemTitle(void) {
     return @"下载";
 }
@@ -851,7 +944,21 @@ BOOL NFBContainsPluginDownloadItem(NSArray* items) {
 
 #pragma mark - Opt-in visual debugging (not used by production hooks)
 
+static UIView* NFBTrayScope(UIView* selected) {
+    UIView* list = nil;
+    for (UIView* view = selected; view && view.window; view = view.superview) {
+        NSString* name = NSStringFromClass(view.class);
+        if ([name isEqualToString:@"XDesignSystem.ListItems"]) list = view;
+        if ([name isEqualToString:@"XDesignSystem.TrayNavigationView"] && list) return view;
+        if ([name isEqualToString:@"XDesignSystem.TrayManagerView"] && list) return view;
+    }
+    return nil;
+}
+
 static UIView* NFBVisualDebugOwner(UIView* selected, BOOL* fullscreen) {
+    // A detached custom tray is not a post model owner. Never guess its
+    // source using the last tapped or currently visible tweet.
+    if (NFBTrayScope(selected)) return nil;
     for (UIView* view = selected; view && view.window; view = view.superview) {
         NSString* name = NSStringFromClass(view.class);
         if (NFBIsInlineActionsRow(view)) {
@@ -862,6 +969,10 @@ static UIView* NFBVisualDebugOwner(UIView* selected, BOOL* fullscreen) {
             *fullscreen = YES;
             return view;
         }
+        if (NFBIsImmersiveCard(view)) {
+            *fullscreen = YES;
+            return NFBUniqueCardToolbar(view, NULL, NULL);
+        }
         if (NFBIsStatusView(view)) {
             *fullscreen = NO;
             return view;
@@ -871,6 +982,7 @@ static UIView* NFBVisualDebugOwner(UIView* selected, BOOL* fullscreen) {
 }
 
 static UIButton* NFBVisualDebugMenu(UIView* selected, UIView* owner) {
+    if (!owner || (selected != owner && ![selected isDescendantOfView:owner])) return nil;
     for (UIView* view = selected; view && view != owner; view = view.superview) {
         if ([view isKindOfClass:UIButton.class] && NFBIsMore(view) && ((UIButton*)view).menu)
             return (UIButton*)view;
@@ -879,10 +991,19 @@ static UIButton* NFBVisualDebugMenu(UIView* selected, UIView* owner) {
 }
 
 static NSUInteger NFBVisualNativeCount(UIView* owner) {
-    __block NSUInteger count = 0;
-    EnumerateSubviewsRecursively(owner, ^(UIView* view) {
+    if (!owner) return 0;
+    NSMutableArray<UIView*>* queue = [NSMutableArray arrayWithObject:owner];
+    NSUInteger count = 0;
+    for (NSUInteger i = 0; i < queue.count; i++) {
+        UIView* view = queue[i];
         if (NFBIsNativeDownload(view)) count++;
-    });
+        for (UIView* child in view.subviews) {
+            // Do not discard hidden branches: native access checks may hide
+            // their controls. A truncated search is not proof of absence.
+            if (queue.count >= 512) return NSUIntegerMax;
+            [queue addObject:child];
+        }
+    }
     return count;
 }
 
@@ -899,38 +1020,152 @@ static BOOL NFBVisualMenuHasDownload(UIMenu* menu) {
 BOOL NFBVisualPreviewCurrent(UIView* selected) {
     BOOL full = NO;
     UIView* owner = NFBVisualDebugOwner(selected, &full);
-    if (!owner.window || ![BHTSettings boolForKey:@"download_videos"] || NFBVisualNativeCount(owner))
+    UIView* scope = full ? (NFBContainingImmersiveCard(owner) ?: owner) : owner;
+    if (!owner.window || ![BHTSettings boolForKey:@"download_videos"] || NFBVisualNativeCount(scope))
         return NO;
     UIButton* menu = NFBVisualDebugMenu(selected, owner);
     NSArray* expected = menu ? objc_getAssociatedObject(menu, &NFBVisualMenuPreviewKey) : objc_getAssociatedObject(owner, &NFBVisualPreviewKey);
     return expected.count && [NFBMediaForOwner(owner, full) isEqual:expected];
 }
 
+static NSString* NFBVisualSemantic(UIView* view) {
+    if (NFBIsNativeDownload(view)) return @"native-download";
+    if ([view isKindOfClass:XEnhanceVideoRowAction.class] ||
+        [view.accessibilityIdentifier hasPrefix:@"XEnhance."]) return @"plugin-control";
+    if (NFBIsShare(view)) return @"share";
+    if (NFBIsMore(view)) return @"more";
+    NSString* identity = NFBControlIdentity(view);
+    if ([identity containsString:@"bookmark"] || [identity containsString:@"收藏"]) return @"bookmark";
+    if ([identity containsString:@"backbutton"] || [identity containsString:@"返回"]) return @"back";
+    if ([view isKindOfClass:UILabel.class]) {
+        NSString* title = [((UILabel*)view).text lowercaseString];
+        if ([title isEqualToString:@"下载"] || [title isEqualToString:@"下载视频"] ||
+            [title isEqualToString:@"download"] || [title isEqualToString:@"download video"]) return @"download-label";
+    }
+    if ([view isKindOfClass:UIControl.class]) return @"control";
+    return @"";
+}
+
+// Only selectors and their ABI encodings. Do not invoke unverified Tray
+// methods, export private model contents, or construct a Swift ListRow.
+static NSArray* NFBVisualMethodEvidence(Class cls) {
+    NSMutableArray* result = [NSMutableArray new];
+    for (Class c = cls; c && c != UIView.class && c != NSObject.class && result.count < 24; c = class_getSuperclass(c)) {
+        unsigned int count = 0;
+        Method* methods = class_copyMethodList(c, &count);
+        for (unsigned int i = 0; i < count && result.count < 24; i++) {
+            NSString* name = NSStringFromSelector(method_getName(methods[i]));
+            NSString* lower = name.lowercaseString;
+            if (!([lower containsString:@"model"] || [lower containsString:@"action"] ||
+                  [lower containsString:@"item"] || [lower containsString:@"config"] ||
+                  [lower containsString:@"delegate"] || [lower containsString:@"source"])) continue;
+            const char* encoding = method_getTypeEncoding(methods[i]);
+            [result addObject:@{@"class":NSStringFromClass(c),@"selector":name,
+                @"types":encoding ? [NSString stringWithUTF8String:encoding] ?: @"" : @""}];
+        }
+        free(methods);
+    }
+    return result;
+}
+
+NSDictionary* NFBVisualDebugEvidence(UIView* selected) {
+    if (!NSThread.isMainThread || !selected.window) return @{};
+    UIView* tray = NFBTrayScope(selected);
+    UIView* card = NFBContainingImmersiveCard(selected);
+    BOOL full = NO;
+    UIView* owner = NFBVisualDebugOwner(selected, &full);
+    UIView* scope = tray ?: card ?: owner ?: selected.superview ?: selected;
+    NSString* context = tray ? @"tray" : card ? @"immersive-card" :
+        owner ? (full ? @"fullscreen-toolbar" : NFBIsInlineActionsRow(owner) ? @"inline-actions" : @"status") : @"unresolved";
+    NSMutableArray* rows = [NSMutableArray new];
+    NSMutableArray* interfaces = [NSMutableArray new];
+    NSMutableSet* classes = [NSMutableSet new];
+    NSMutableArray<UIView*>* queue = [NSMutableArray arrayWithObject:scope];
+    BOOL limited = NO;
+    NSUInteger nativeLabels = 0;
+    for (NSUInteger i = 0; i < queue.count; i++) {
+        UIView* view = queue[i];
+        NSString* name = NSStringFromClass(view.class);
+        NSString* semantic = NFBVisualSemantic(view);
+        BOOL interesting = view == selected || view == scope || view == owner ||
+            [name hasPrefix:@"XDesignSystem."] || [name containsString:@"Immersive"] ||
+            NFBIsKnownPlayerToolbar(view) || NFBIsInlineActionsRow(view) ||
+            [view isKindOfClass:UITableView.class] || semantic.length;
+        if ([semantic isEqualToString:@"download-label"]) nativeLabels++;
+        if (interesting && rows.count < 80) {
+            [rows addObject:@{@"class":name,@"parent":view.superview ? NSStringFromClass(view.superview.class) : @"",
+                @"frame":NSStringFromCGRect([view convertRect:view.bounds toView:scope]),
+                @"hidden":@(view.hidden),@"alpha":@(view.alpha),@"interactive":@(view.userInteractionEnabled),
+                @"visible":@(NFBVisibleInWindow(view)),@"semantic":semantic,
+                @"hasUIKitMenu":@([view isKindOfClass:UIButton.class] && ((UIButton*)view).menu != nil)}];
+        }
+        BOOL contractCandidate = ([name hasPrefix:@"XDesignSystem."] || [name containsString:@"Immersive"] ||
+                                  NFBIsKnownPlayerToolbar(view) || NFBIsInlineActionsRow(view));
+        if (contractCandidate && classes.count < 12 && ![classes containsObject:name]) {
+            [classes addObject:name];
+            [interfaces addObjectsFromArray:NFBVisualMethodEvidence(view.class)];
+        }
+        for (UIView* child in view.subviews) {
+            if (queue.count >= 192) { limited = YES; break; }
+            [queue addObject:child];
+        }
+    }
+    NSUInteger toolbarCount = 0;
+    BOOL toolbarLimited = NO;
+    if (card) { NFBUniqueCardToolbar(card, &toolbarLimited, &toolbarCount); }
+    NSUInteger native = owner ? NFBVisualNativeCount(full ? (card ?: owner) : owner) : 0;
+    NSArray* media = owner ? NFBMediaForOwner(owner, full) : nil;
+    return @{@"context":context,@"scopeClass":NSStringFromClass(scope.class),
+        @"ownerClass":owner ? NSStringFromClass(owner.class) : @"",
+        @"ownerFrame":owner ? NSStringFromCGRect([owner convertRect:owner.bounds toView:selected.window]) : @"",
+        @"modelBound":@(media.count>0),@"videoCount":@(media.count),
+        @"nativeControls":@(native==NSUIntegerMax ? 0 : native),@"nativeScanLimited":@(native==NSUIntegerMax),
+        @"nativeDownloadLabels":@(nativeLabels),@"toolbarCandidates":@(toolbarCount),
+        @"toolbarScanLimited":@(toolbarLimited),@"scanLimited":@(limited),
+        @"visited":@(queue.count),@"controls":rows,@"runtimeSignatures":interfaces,
+        @"trayMutationVerified":@NO};
+}
+
 NSString* NFBInspectTarget(UIView* selected) {
     BOOL full = NO;
     UIView* owner = NFBVisualDebugOwner(selected, &full);
+    if (NFBTrayScope(selected))
+        return @"已识别 X 原生 Tray 菜单；缺少本次菜单的数据模型绑定，已记录结构，暂不注入";
+    if (!owner && NFBContainingImmersiveCard(selected))
+        return @"已识别全屏卡片；未找到唯一可见操作栏，已记录卡片控件";
     if (!owner)
         return @"未识别下载宿主，请点选帖子操作栏、更多或全屏工具栏";
     NSArray* media = NFBMediaForOwner(owner, full);
     NSArray* actions = NFBRowActions(owner, objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey));
     UIButton* menu = NFBVisualDebugMenu(selected, owner);
-    NSUInteger native = NFBVisualNativeCount(owner);
-    return [NSString stringWithFormat:@"%@ · 视频=%lu · 控件=%lu · 原生下载=%lu · 一级菜单=%@",
+    NSUInteger native = NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(owner) ?: owner) : owner);
+    NSString* nativeLabel = native == NSUIntegerMax ? @"扫描受限" : [NSString stringWithFormat:@"%lu",(unsigned long)native];
+    return [NSString stringWithFormat:@"%@ · 视频=%lu · 控件=%lu · 原生下载=%@ · 一级菜单=%@",
                                       full ? @"全屏" : (NFBIsInlineActionsRow(owner) ? @"帖子底栏" : @"帖子"),
-                                      (unsigned long)media.count, (unsigned long)actions.count, (unsigned long)native,
+                                      (unsigned long)media.count, (unsigned long)actions.count, nativeLabel,
                                       menu ? (NFBIsDownloadAction(menu.menu.children.firstObject) ? @"已存在" : @"可检查") : @"未命中"];
 }
 
 dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
+    if (NFBTrayScope(selected)) {
+        *message = @"已识别原生 Tray；本次菜单的模型与动作工厂未验证，仅导出诊断，不修改菜单";
+        return nil;
+    }
     BOOL full = NO;
     UIView* owner = NFBVisualDebugOwner(selected, &full);
+    if (!owner && NFBContainingImmersiveCard(selected)) {
+        *message = @"全屏卡片已识别，但操作栏为空、不可见或存在歧义";
+        return nil;
+    }
     NSArray* media = owner ? NFBMediaForOwner(owner, full) : nil;
     if (!owner.window || !media.count || ![BHTSettings boolForKey:@"download_videos"]) {
         *message = @"没有已确认的视频模型，或视频下载开关未开启";
         return nil;
     }
-    if (NFBVisualNativeCount(owner)) {
-        *message = @"原生下载控件存在（包括隐藏状态），保留宿主访问检查";
+    NSUInteger nativeCount = NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(owner) ?: owner) : owner);
+    if (nativeCount) {
+        *message = nativeCount == NSUIntegerMax ? @"原生控件扫描受限，无法确认安全空位" :
+            @"原生下载控件存在（包括隐藏状态），保留宿主访问检查";
         return nil;
     }
     __weak UIView* weakOwner = owner;
@@ -950,7 +1185,8 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
                                           identifier:@"XEnhance.VisualDebug.Download"
                                              handler:^(__unused UIAction* sender) {
                                                  UIView* current = weakOwner;
-                                                 if (current.window && !NFBVisualNativeCount(current) && [NFBMediaForOwner(current, full) isEqual:media])
+                                                 if (current.window && !NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(current) ?: current) : current) &&
+                                                     [NFBMediaForOwner(current, full) isEqual:media])
                                                      NFBStartDownload(current, full);
                                              }];
         UIMenu* applied = [original menuByReplacingChildren:[@[action] arrayByAddingObjectsFromArray:original.children]];
@@ -1031,7 +1267,8 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
     button.frame = slot;
     [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
                 UIView* current = weakOwner;
-                if (current.window && !NFBVisualNativeCount(current) && [NFBMediaForOwner(current, full) isEqual:media])
+                if (current.window && !NFBVisualNativeCount(full ? (NFBContainingImmersiveCard(current) ?: current) : current) &&
+                                                     [NFBMediaForOwner(current, full) isEqual:media])
                     NFBStartDownload(current, full);
             }]
         forControlEvents:UIControlEventTouchUpInside];
