@@ -79,6 +79,10 @@ static NSArray* NFBClassPath(UIView* view) {
             }
         }
     }
+    if (self.selected && self.rollback && !NFBVisualPreviewCurrent(self.selected)) {
+        [self clearSelection];
+        self.status.text = @"视频模型或原生权限状态已变化，预览已撤销";
+    }
     if (self.selected) {
         CGRect rect = [self.selected convertRect:self.selected.bounds toView:window];
         CGRect visible = CGRectIntersection(rect, window.bounds);

@@ -10,6 +10,7 @@ static char NFBInlineDownloadHandlerKey;
 static char NFBInlineLayoutKey;
 static char NFBInlineUpdatingKey;
 static char NFBVisualPreviewKey;
+static char NFBVisualMenuPreviewKey;
 static char NFBMenuOwnerKey;
 static char NFBMenuMediaKey;
 
@@ -877,6 +878,34 @@ static UIButton* NFBVisualDebugMenu(UIView* selected, UIView* owner) {
     return nil;
 }
 
+static NSUInteger NFBVisualNativeCount(UIView* owner) {
+    __block NSUInteger count = 0;
+    EnumerateSubviewsRecursively(owner, ^(UIView* view) {
+        if (NFBIsNativeDownload(view)) count++;
+    });
+    return count;
+}
+
+static BOOL NFBVisualMenuHasDownload(UIMenu* menu) {
+    for (UIMenuElement* item in menu.children) {
+        if ([item.title.lowercaseString containsString:@"download"] || [item.title containsString:@"下载"])
+            return YES;
+        if ([item isKindOfClass:UIMenu.class] && NFBVisualMenuHasDownload((UIMenu*)item))
+            return YES;
+    }
+    return NO;
+}
+
+BOOL NFBVisualPreviewCurrent(UIView* selected) {
+    BOOL full = NO;
+    UIView* owner = NFBVisualDebugOwner(selected, &full);
+    if (!owner.window || ![BHTSettings boolForKey:@"download_videos"] || NFBVisualNativeCount(owner))
+        return NO;
+    UIButton* menu = NFBVisualDebugMenu(selected, owner);
+    NSArray* expected = menu ? objc_getAssociatedObject(menu, &NFBVisualMenuPreviewKey) : objc_getAssociatedObject(owner, &NFBVisualPreviewKey);
+    return expected.count && [NFBMediaForOwner(owner, full) isEqual:expected];
+}
+
 NSString* NFBInspectTarget(UIView* selected) {
     BOOL full = NO;
     UIView* owner = NFBVisualDebugOwner(selected, &full);
@@ -885,10 +914,7 @@ NSString* NFBInspectTarget(UIView* selected) {
     NSArray* media = NFBMediaForOwner(owner, full);
     NSArray* actions = NFBRowActions(owner, objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey));
     UIButton* menu = NFBVisualDebugMenu(selected, owner);
-    __block NSUInteger native = 0;
-    for (UIView* action in actions)
-        if (NFBIsNativeDownload(action))
-            native++;
+    NSUInteger native = NFBVisualNativeCount(owner);
     return [NSString stringWithFormat:@"%@ · 视频=%lu · 控件=%lu · 原生下载=%lu · 一级菜单=%@",
                                       full ? @"全屏" : (NFBIsInlineActionsRow(owner) ? @"帖子底栏" : @"帖子"),
                                       (unsigned long)media.count, (unsigned long)actions.count, (unsigned long)native,
@@ -903,6 +929,10 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
         *message = @"没有已确认的视频模型，或视频下载开关未开启";
         return nil;
     }
+    if (NFBVisualNativeCount(owner)) {
+        *message = @"原生下载控件存在（包括隐藏状态），保留宿主访问检查";
+        return nil;
+    }
     __weak UIView* weakOwner = owner;
     UIButton* menu = NFBVisualDebugMenu(selected, owner);
     if (menu) {
@@ -911,26 +941,26 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
             *message = @"菜单已有正式下载入口，不重复添加";
             return nil;
         }
-        for (UIMenuElement* item in original.children) {
-            if ([item.title isEqual:@"下载"] || [item.title.lowercaseString isEqual:@"download"]) {
-                *message = @"检测到原生下载，保留原生访问检查";
-                return nil;
-            }
+        if (NFBVisualMenuHasDownload(original)) {
+            *message = @"检测到原生下载，保留原生访问检查";
+            return nil;
         }
         UIAction* action = [UIAction actionWithTitle:@"下载"
                                                image:[UIImage systemImageNamed:@"arrow.down"]
                                           identifier:@"XEnhance.VisualDebug.Download"
                                              handler:^(__unused UIAction* sender) {
                                                  UIView* current = weakOwner;
-                                                 if (current.window && [NFBMediaForOwner(current, full) isEqual:media])
+                                                 if (current.window && !NFBVisualNativeCount(current) && [NFBMediaForOwner(current, full) isEqual:media])
                                                      NFBStartDownload(current, full);
                                              }];
         UIMenu* applied = [original menuByReplacingChildren:[@[action] arrayByAddingObjectsFromArray:original.children]];
+        objc_setAssociatedObject(menu, &NFBVisualMenuPreviewKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         menu.menu = applied;
         __weak UIButton* weakMenu = menu;
         *message = @"一级菜单临时入口已安装，点击更多验证";
         return ^{
             UIButton* current = weakMenu;
+            if (current) objc_setAssociatedObject(current, &NFBVisualMenuPreviewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             if (current.menu == applied)
                 current.menu = original;
             else if ([current.menu.children containsObject:action]) {
@@ -1001,11 +1031,11 @@ dispatch_block_t NFBPreviewTarget(UIView* selected, NSString** message) {
     button.frame = slot;
     [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
                 UIView* current = weakOwner;
-                if (current.window && [NFBMediaForOwner(current, full) isEqual:media])
+                if (current.window && !NFBVisualNativeCount(current) && [NFBMediaForOwner(current, full) isEqual:media])
                     NFBStartDownload(current, full);
             }]
         forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(owner, &NFBVisualPreviewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(owner, &NFBVisualPreviewKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [owner addSubview:button];
     *message = @"临时下载按钮已安装；点击验证，撤销即移除";
     return ^{
