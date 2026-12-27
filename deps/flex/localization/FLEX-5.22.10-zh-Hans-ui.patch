@@ -1,0 +1,216 @@
+FLEX 5.22.10 — Simplified Chinese UI text-only patch
+Upstream revision: 63a6f588841e94e4c3adaa045ff16eb8163f0bb4
+Scope: existing display strings only. No runtime, networking, activation, or build changes.
+Not a complete localization; not automatically applied by any project.
+
+Copyright (c) 2014-2016, Flipboard
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+
+* Neither the name of Flipboard nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+* You must NOT include this project in an application to be submitted
+  to the App Store™, as this project uses too many private APIs.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+diff --git a/Classes/Toolbar/FLEXExplorerToolbar.m b/Classes/Toolbar/FLEXExplorerToolbar.m
+--- a/Classes/Toolbar/FLEXExplorerToolbar.m
++++ b/Classes/Toolbar/FLEXExplorerToolbar.m
+@@ -71,19 +71,19 @@
+         // Buttons
+         if (@available(iOS 26, *)) {
+             UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
+-            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
++            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
+-            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
++            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
+-            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
++            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
+-            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
++            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
+-            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
++            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
+-            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
++            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
+         } else {
+-            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:FLEXResources.globalsIcon];
++            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:FLEXResources.globalsIcon];
+-            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:FLEXResources.hierarchyIcon];
++            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:FLEXResources.hierarchyIcon];
+-            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:FLEXResources.selectIcon];
++            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:FLEXResources.selectIcon];
+-            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:FLEXResources.recentIcon];
++            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:FLEXResources.recentIcon];
+-            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:FLEXResources.moveIcon sibling:self.recentItem];
++            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:FLEXResources.moveIcon sibling:self.recentItem];
+-            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:FLEXResources.closeIcon];
++            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:FLEXResources.closeIcon];
+         }
+ 
+         // Selected view box //
+diff --git a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
+--- a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
++++ b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
+@@ -41,13 +41,13 @@
+ + (NSString *)globalsTitleForSection:(FLEXGlobalsSectionKind)section {
+     switch (section) {
+         case FLEXGlobalsSectionCustom:
+-            return @"Custom Additions";
++            return @"自定义项目";
+         case FLEXGlobalsSectionProcessAndEvents:
+-            return @"Process and Events";
++            return @"进程与事件";
+         case FLEXGlobalsSectionAppShortcuts:
+-            return @"App Shortcuts";
++            return @"应用快捷入口";
+         case FLEXGlobalsSectionMisc:
+-            return @"Miscellaneous";
++            return @"其他";
+ 
+         default:
+             @throw NSInternalInconsistencyException;
+@@ -170,7 +170,7 @@
+     self.title = @"💪  FLEX";
+     self.showsSearchBar = YES;
+     self.searchBarDebounceInterval = kFLEXDebounceInstant;
+-    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"Back"];
++    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"返回"];
+     
+     _manuallyDeselectOnAppear = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 10;
+ }
+diff --git a/Classes/Core/Controllers/FLEXTableViewController.m b/Classes/Core/Controllers/FLEXTableViewController.m
+--- a/Classes/Core/Controllers/FLEXTableViewController.m
++++ b/Classes/Core/Controllers/FLEXTableViewController.m
+@@ -93,7 +93,7 @@
+     if (showsSearchBar) {
+         UIViewController *results = self.searchResultsController;
+         self.searchController = [[UISearchController alloc] initWithSearchResultsController:results];
+-        self.searchController.searchBar.placeholder = @"Filter";
++        self.searchController.searchBar.placeholder = @"筛选";
+         self.searchController.searchResultsUpdater = (id)self;
+         self.searchController.delegate = (id)self;
+         if (@available(iOS 9.1, *)) {
+diff --git a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
+--- a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
++++ b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
+@@ -82,7 +82,7 @@
+ - (void)refreshSnapshotView {
+     // Alert view to block interaction while we load everything
+     UIAlertController *loading = [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Please Wait").message(@"Generating snapshot…");
++        make.title(@"请稍候").message(@"正在生成快照…");
+     }];
+     [self presentViewController:loading animated:YES completion:^{
+         self.snapshots = [self.views flex_mapped:^id(FHSView *view, NSUInteger idx) {
+@@ -208,10 +208,10 @@
+ - (void)didPressOptionsButton:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+         if (self.selectedView) {
+-            make.button(@"Hide selected view").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"隐藏选中视图").handler(^(NSArray<NSString *> *strings) {
+                 [self.snapshotView hideView:[self snapshotForView:self.selectedView]];
+             });
+-            make.button(@"Hide headers for views like this").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"隐藏此类视图的标题").handler(^(NSArray<NSString *> *strings) {
+                 Class cls = [self.selectedView class];
+                 if (![self.forceHideHeaders containsObject:cls]) {
+                     [self.forceHideHeaders addObject:[self.selectedView class]];
+@@ -219,14 +219,14 @@
+                 }
+             });
+         }
+-        make.title(@"Options");
++        make.title(@"选项");
+-        make.button(@"Toggle headers").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"切换标题显示").handler(^(NSArray<NSString *> *strings) {
+             [self.snapshotView toggleShowHeaders];
+         });
+-        make.button(@"Toggle outlines").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"切换轮廓显示").handler(^(NSArray<NSString *> *strings) {
+             [self.snapshotView toggleShowBorders];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+diff --git a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
+--- a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
++++ b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
+@@ -43,7 +43,7 @@
+     
+     self = [super init];
+     if (self) {
+-        self.title = @"Preview";
++        self.title = @"预览";
+         self.image = image;
+         _backgroundColors = @[FLEXResources.checkerPatternColor, UIColor.whiteColor, UIColor.blackColor];
+     }
+@@ -137,10 +137,10 @@
+     
+     if (!canSaveToCameraRoll && !didShowWarning) {
+         didShowWarning = YES;
+-        NSString *msg = @"Add 'NSPhotoLibraryUsageDescription' to this app's Info.plist to save images.";
++        NSString *msg = @"保存图片需要在此应用的 Info.plist 中添加 NSPhotoLibraryUsageDescription。";
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title(@"Reminder").message(msg);
++            make.title(@"提示").message(msg);
+-            make.button(@"OK").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"确定").handler(^(NSArray<NSString *> *strings) {
+                 [self presentViewController:activityVC animated:YES completion:nil];
+             });
+         } showFrom:self];
+diff --git a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
+--- a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
++++ b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
+@@ -59,7 +59,7 @@
+         self.viewsAtTap = viewsAtTap;
+         self.selectedView = selectedView;
+         
+-        self.title = @"View Hierarchy Tree";
++        self.title = @"视图层级树";
+     }
+ 
+     return self;
+@@ -87,7 +87,7 @@
+     self.automaticallyShowsSearchBarCancelButton = NO;
+     if (self.showScopeBar) {
+         self.searchController.searchBar.showsScopeBar = YES;
+-        self.searchController.searchBar.scopeButtonTitles = @[@"Full Hierarchy", @"Views at Tap"];
++        self.searchController.searchBar.scopeButtonTitles = @[@"完整层级", @"点选位置的视图"];
+         self.selectedScope = FLEXHierarchyScopeViewsAtTap;
+     }
+     
+diff --git a/Classes/Utility/FLEXAlert.m b/Classes/Utility/FLEXAlert.m
+--- a/Classes/Utility/FLEXAlert.m
++++ b/Classes/Utility/FLEXAlert.m
+@@ -31,7 +31,7 @@
+ 
+ + (void)showAlert:(NSString *)title message:(NSString *)message from:(UIViewController *)viewController {
+     [self makeAlert:^(FLEXAlert *make) {
+-        make.title(title).message(message).button(@"Dismiss").cancelStyle();
++        make.title(title).message(message).button(@"关闭").cancelStyle();
+     } showFrom:viewController];
+ }
+ 
