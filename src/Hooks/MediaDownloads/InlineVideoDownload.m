@@ -739,7 +739,7 @@ static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* ac
 // Prefer a genuine empty slot in the confirmed interaction row before
 // considering its existing stack/reflow path. Only position our own button.
 static BOOL NFBInstallInAdjacentSlot(UIView* row, NSArray<UIView*>* actions, NSUInteger share,
-                                      BOOL rtl, UIButton* button) {
+                                     BOOL rtl, UIButton* button) {
     if (share >= actions.count || actions.count > 12 ||
         objc_getAssociatedObject(row, &NFBInlineStackStateKey))
         return NO;
