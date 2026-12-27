@@ -3,6 +3,13 @@
 #include <stdio.h>
 
 int main(void) {
+    size_t slot = 0;
+    assert(NFBInlineInsertionIndex(5, 3, 4, &slot) && slot == 4);
+    assert(NFBInlineInsertionIndex(5, 1, 0, &slot) && slot == 1);
+    assert(NFBInlineInsertionIndex(4, 4, 3, &slot) && slot == 3);
+    assert(NFBInlineInsertionIndex(4, 3, 4, &slot) && slot == 4);
+    assert(!NFBInlineInsertionIndex(3, 3, 3, &slot));
+    assert(!NFBInlineInsertionIndex(0, 0, 0, &slot));
     const NFBInlineRect row = {0, 0, 320, 40};
     NFBInlineRect out = {0};
     const NFBInlineRect actions[] = {{0,0,44,40},{64,0,44,40},{128,0,44,40},{192,0,44,40},{276,0,44,40}};

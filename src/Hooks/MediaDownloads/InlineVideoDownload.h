@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 
-// A separate control; host-native controls and actions are never intercepted.
+// Called after the user's hidden actions have been removed.
+void NFBInsertVideoRowAction(NSMutableArray* classes, id model);
 void NFBRestoreInlineVideoDownload(UIView* row);
 void NFBUpdateInlineVideoDownload(UIView* row);
 void NFBUpdateFullscreenVideoDownload(UIView* controls);

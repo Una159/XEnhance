@@ -3,6 +3,17 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+// Missing anchors use count. Work in the host's logical action order.
+static inline bool NFBInlineInsertionIndex(size_t count, size_t bookmark, size_t share, size_t* index) {
+    if (!index || (share >= count && bookmark >= count))
+        return false;
+    if (share >= count)
+        *index = bookmark + 1;
+    else
+        *index = share + (bookmark < count && bookmark > share);
+    return true;
+}
+
 typedef struct {
     double x, y, width, height;
 } NFBInlineRect;

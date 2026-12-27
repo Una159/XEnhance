@@ -89,7 +89,10 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     return NFBVideosFromModel(status, 0) ?: @[];
 }
 
+static NSArray* NFBInlineVideos(UIView* row);
+
 @interface XEnhanceVideoRowAction : UIButton
+@property (nonatomic, weak) UIView* actionRow;
 @property (nonatomic, weak) id delegate;
 @property (nonatomic, strong) id viewModel;
 @property (nonatomic, strong) id buttonAnimator;
@@ -215,6 +218,12 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
     return CGRectMake(CGRectGetMidX(rect) - side / 2, CGRectGetMidY(rect) - side / 2, side, side);
 }
 - (NSArray*)xenhanceCurrentMedia {
+    UIView* row = self.actionRow;
+    if (row) {
+        if (!row.window || ![self isDescendantOfView:row])
+            return @[];
+        return NFBInlineVideos(row);
+    }
     id current = NFBObjectGetter(self.delegate, @"viewModel");
     NSArray* bound = NFBDownloadableMediaFromStatus(self.viewModel);
     if (!current)
@@ -228,6 +237,8 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
 }
 - (void)xenhanceUpdateEnabled {
     BOOL enabled = [BHTSettings boolForKey:@"download_videos"] && [self xenhanceCurrentMedia].count > 0;
+    if (self.actionRow && self.hidden == enabled)
+        self.hidden = !enabled;
     if (self.enabled != enabled)
         self.enabled = enabled;
 }
@@ -251,9 +262,20 @@ NSArray* NFBDownloadableMediaFromStatus(id status) {
 }
 @end
 
-// The host factory is no longer hooked. Use the actual mounted row and
-// its live media model; a speculative factory class can create an invisible
-// or disabled action slot and prevent the independent button from appearing.
+void NFBInsertVideoRowAction(NSMutableArray* classes, id model) {
+    if (!classes.count || !model || ![BHTSettings boolForKey:@"download_videos"] ||
+        [classes containsObject:XEnhanceVideoRowAction.class])
+        return;
+
+    Class share = objc_getClass("TTAStatusInlineShareButton");
+    Class bookmark = objc_getClass("TTAStatusInlineBookmarkButton");
+    NSUInteger shared = share ? [classes indexOfObject:share] : NSNotFound;
+    NSUInteger saved = bookmark ? [classes indexOfObject:bookmark] : NSNotFound;
+    size_t index = 0;
+    if (NFBInlineInsertionIndex(classes.count, saved, shared, &index) &&
+        NFBDownloadableMediaFromStatus(model).count)
+        [classes insertObject:XEnhanceVideoRowAction.class atIndex:index];
+}
 
 static BOOL NFBIsStatusView(UIView* view) {
     return [view isKindOfClass:objc_getClass("T1StandardStatusView")] ||
@@ -825,18 +847,21 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
                                  !CGRectIsEmpty(row.bounds)
                              ? NFBInlineVideos(row)
                              : @[];
-        if (!media.count) {
-            NFBRemoveRowButton(row, button);
-            return;
-        }
         __block BOOL factoryOwnsRow = NO;
         EnumerateSubviewsRecursively(row, ^(UIView* view) {
-            if ([view isKindOfClass:XEnhanceVideoRowAction.class] &&
-                NFBIsVisibleInRow(view, row) && ((UIButton*)view).enabled &&
-                CGRectGetWidth(view.bounds) > 0 && CGRectGetHeight(view.bounds) > 0)
+            if (![view isKindOfClass:XEnhanceVideoRowAction.class])
+                return;
+            XEnhanceVideoRowAction* action = (XEnhanceVideoRowAction*)view;
+            action.actionRow = row;
+            BOOL available = media.count > 0;
+            if (action.enabled != available)
+                action.enabled = available;
+            if (action.hidden == available)
+                action.hidden = !available;
+            if (action.enabled && NFBIsVisibleInRow(action, row))
                 factoryOwnsRow = YES;
         });
-        if (factoryOwnsRow) {
+        if (!media.count || factoryOwnsRow) {
             NFBRemoveRowButton(row, button);
             return;
         }

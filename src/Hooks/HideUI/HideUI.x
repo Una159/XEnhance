@@ -1,4 +1,5 @@
 #import "HideUI.h"
+#import "../MediaDownloads/InlineVideoDownload.h"
 
 // The container builds its pages during initialization. Filter before it
 // resolves the initial tab and hands the pages to the segmented controller.
@@ -263,6 +264,7 @@
         [newClasses removeObject:downvoteButtonClass];
     }
 
+    NFBInsertVideoRowAction(newClasses, arg1);
     return [newClasses copy];
 }
 
