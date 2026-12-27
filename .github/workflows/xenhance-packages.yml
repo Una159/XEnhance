@@ -1,8 +1,6 @@
 name: XEnhance Packages
 
 on:
-  push:
-    branches: [v7]
   workflow_dispatch:
     inputs:
       runner:
