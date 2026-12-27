@@ -50,6 +50,46 @@ static inline bool NFBFindInlineDownloadSlot(NFBInlineRect bounds, const NFBInli
     return false;
 }
 
+// Fit the plugin's own action next to an already measured native action.
+// Only use existing empty space: native hit regions stay exactly where they are.
+static inline bool NFBFindAdjacentDownloadSlot(NFBInlineRect bounds, const NFBInlineRect* occupied,
+                                               size_t count, NFBInlineRect anchor, bool rtl,
+                                               NFBInlineRect* result) {
+    if (!result || !occupied || !count || count > 12 || !NFBInlineRectValid(bounds) ||
+        !NFBInlineRectValid(anchor) || bounds.width < 32 || bounds.height < 24 ||
+        bounds.width > 2000 || !NFBInlineRectIntersects(bounds, anchor))
+        return false;
+    for (size_t i = 0; i < count; ++i)
+        if (!NFBInlineRectValid(occupied[i]))
+            return false;
+    const double height = fmin(44, bounds.height);
+    const double centerY = anchor.y + anchor.height / 2;
+    const double y = fmin(fmax(centerY - height / 2, bounds.y), bounds.y + bounds.height - height);
+    // Keep the action adjacent to share, on its inward side. Never search an
+    // unrelated region of the row or put the control on a text drawing layer.
+    for (int width = 44; width >= 32; --width) {
+        for (int offset = 1; offset <= 12; ++offset) {
+            const double x = rtl ? anchor.x + anchor.width + offset : anchor.x - width - offset;
+            NFBInlineRect candidate = {x, y, width, height};
+            if (x < bounds.x || x + width > bounds.x + bounds.width ||
+                NFBInlineRectIntersects(candidate, anchor))
+                continue;
+            bool free = true;
+            for (size_t i = 0; i < count; ++i) {
+                if (NFBInlineRectIntersects(candidate, occupied[i])) {
+                    free = false;
+                    break;
+                }
+            }
+            if (free) {
+                *result = candidate;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // Plan a non-overlapping row with one additional action before the share
 // button (index is in physical left-to-right order). Preserve native order.
 static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineRect* actions,

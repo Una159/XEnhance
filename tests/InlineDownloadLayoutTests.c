@@ -45,5 +45,19 @@ int main(void) {
     assert(NFBPlanExpandedActions((NFBInlineRect){0,0,360,40},wide,4,3,seven));
     for(size_t i=0;i<5;i++) for(size_t j=i+1;j<5;j++)
         assert(!NFBInlineRectIntersects(seven[i],seven[j]));
+    // 440pt-wide, tall parent: align to the measured action center, not the
+    // full background canvas center, without moving any existing actions.
+    const NFBInlineRect post = {0, 0, 440, 112.333};
+    const NFBInlineRect postActions[] = {{20,60,44,32},{90,60,44,32},{160,60,44,32},
+        {230,60,44,32},{300,60,44,32},{390,60,40,32}};
+    assert(NFBFindAdjacentDownloadSlot(post,postActions,6,postActions[5],false,&out));
+    assert(out.width==44 && out.x==345 && fabs(out.y+out.height/2-76)<.01);
+    for (size_t i=0;i<6;i++) assert(!NFBInlineRectIntersects(out,postActions[i]));
+    assert(!NFBFindAdjacentDownloadSlot((NFBInlineRect){0,0,360,32},six,6,six[5],false,&out));
+    const NFBInlineRect rtlActions[] = {{10,60,40,32},{106,60,44,32}};
+    assert(NFBFindAdjacentDownloadSlot(post,rtlActions,2,rtlActions[0],true,&out));
+    assert(out.x==51 && out.width==44);
+    const NFBInlineRect shortRow = {0,0,440,20};
+    assert(!NFBFindAdjacentDownloadSlot(shortRow,postActions,6,postActions[5],false,&out));
     puts("Inline download layout tests passed.");
 }

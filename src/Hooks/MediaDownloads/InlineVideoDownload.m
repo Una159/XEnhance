@@ -736,6 +736,31 @@ static NSArray<UIView*>* NFBInlineMovableUnits(UIView* row, NSArray<UIView*>* ac
     return units;
 }
 
+// Prefer a genuine empty slot in the confirmed interaction row before
+// considering its existing stack/reflow path. Only position our own button.
+static BOOL NFBInstallInAdjacentSlot(UIView* row, NSArray<UIView*>* actions, NSUInteger share,
+                                      BOOL rtl, UIButton* button) {
+    if (share >= actions.count || actions.count > 12 ||
+        objc_getAssociatedObject(row, &NFBInlineStackStateKey))
+        return NO;
+    UIView* common = nil;
+    NSArray<UIView*>* units = NFBInlineMovableUnits(row, actions, &common);
+    if (units.count != actions.count || !common)
+        return NO;
+    CGRect available = CGRectIntersection(row.bounds, [common convertRect:common.bounds toView:row]);
+    NFBInlineRect occupied[12], slot;
+    for (NSUInteger i = 0; i < units.count; i++)
+        occupied[i] = NFBInlineRectFromCGRect([units[i] convertRect:units[i].bounds toView:row]);
+    if (!NFBFindAdjacentDownloadSlot(NFBInlineRectFromCGRect(available), occupied, units.count,
+                                     occupied[share], rtl, &slot))
+        return NO;
+    if (button.superview != row) [row addSubview:button];
+    button.frame = CGRectMake(slot.x, slot.y, slot.width, slot.height);
+    button.hidden = NO;
+    [row bringSubviewToFront:button];
+    return YES;
+}
+
 static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
                                 UIButton* button) {
     if (actions.count < 2 || actions.count > 12 || insertion > actions.count) return NO;
@@ -836,7 +861,8 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         button = NFBDownloadButton(row, NO);
         button.tintColor = actions[share].tintColor ?: UIColor.secondaryLabelColor;
         button.accessibilityLabel = @"下载";
-        if (NFBInstallInEqualStack(row, actions, actions[share], button)) {
+        if (NFBInstallInAdjacentSlot(row, actions, share, rtl, button) ||
+            NFBInstallInEqualStack(row, actions, actions[share], button)) {
             objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             return;
         }
