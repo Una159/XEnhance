@@ -214,3 +214,176 @@ diff --git a/Classes/Utility/FLEXAlert.m b/Classes/Utility/FLEXAlert.m
      } showFrom:viewController];
  }
  
+diff --git a/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m b/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
+--- a/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
++++ b/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
+@@ -51,7 +51,7 @@
+     // We assume the bookmarks aren't going to change out from under us, since
+     // presenting any other tool via keyboard shortcuts should dismiss us first
+     self.bookmarks = FLEXBookmarkManager.bookmarks;
+-    self.title = [NSString stringWithFormat:@"Bookmarks (%@)", @(self.bookmarks.count)];
++    self.title = [NSString stringWithFormat:@"书签（%@）", @(self.bookmarks.count)];
+ }
+ 
+ - (void)setupDefaultBarItems {
+@@ -68,10 +68,10 @@
+ - (void)setupEditingBarItems {
+     self.navigationItem.rightBarButtonItem = nil;
+     self.toolbarItems = @[
+-        [UIBarButtonItem flex_itemWithTitle:@"Close All" target:self action:@selector(closeAllButtonPressed:)],
++        [UIBarButtonItem flex_itemWithTitle:@"关闭全部" target:self action:@selector(closeAllButtonPressed:)],
+         UIBarButtonItem.flex_flexibleSpace,
+         // We use a non-system done item because we change its title dynamically
+-        [UIBarButtonItem flex_doneStyleitemWithTitle:@"Done" target:self action:@selector(toggleEditing)]
++        [UIBarButtonItem flex_doneStyleitemWithTitle:@"完成" target:self action:@selector(toggleEditing)]
+     ];
+     
+     self.toolbarItems.firstObject.tintColor = FLEXColor.destructiveColor;
+@@ -152,12 +152,12 @@
+ - (void)closeAllButtonPressed:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+         NSInteger count = self.bookmarks.count;
+-        NSString *title = FLEXPluralFormatString(count, @"Remove %@ bookmarks", @"Remove %@ bookmark");
++        NSString *title = FLEXPluralFormatString(count, @"移除 %@ 个书签", @"移除 %@ 个书签");
+         make.button(title).destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             [self closeAll];
+             [self toggleEditing];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+@@ -198,7 +198,7 @@
+ - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+     if (self.editing) {
+         // Case: editing with multi-select
+-        self.toolbarItems.lastObject.title = @"Remove Selected";
++        self.toolbarItems.lastObject.title = @"移除所选";
+         self.toolbarItems.lastObject.tintColor = FLEXColor.destructiveColor;
+     } else {
+         // Case: selected a bookmark
+@@ -210,7 +210,7 @@
+     NSParameterAssert(self.editing);
+     
+     if (tableView.indexPathsForSelectedRows.count == 0) {
+-        self.toolbarItems.lastObject.title = @"Done";
++        self.toolbarItems.lastObject.title = @"完成";
+         self.toolbarItems.lastObject.tintColor = self.view.tintColor;
+     }
+ }
+
+diff --git a/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m b/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
+--- a/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
++++ b/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
+@@ -38,7 +38,7 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+     
+-    self.title = @"Open Tabs";
++    self.title = @"已打开的标签页";
+     self.navigationController.hidesBarsOnSwipe = NO;
+     self.tableView.allowsMultipleSelectionDuringEditing = YES;
+     
+@@ -121,12 +121,12 @@
+ - (void)setupEditingBarItems {
+     self.navigationItem.rightBarButtonItem = nil;
+     self.toolbarItems = @[
+-        [UIBarButtonItem flex_itemWithTitle:@"Close All" target:self action:@selector(closeAllButtonPressed:)],
++        [UIBarButtonItem flex_itemWithTitle:@"关闭全部" target:self action:@selector(closeAllButtonPressed:)],
+         UIBarButtonItem.flex_flexibleSpace,
+         [UIBarButtonItem flex_disabledSystemItem:UIBarButtonSystemItemAdd],
+         UIBarButtonItem.flex_flexibleSpace,
+         // We use a non-system done item because we change its title dynamically
+-        [UIBarButtonItem flex_doneStyleitemWithTitle:@"Done" target:self action:@selector(toggleEditing)]
++        [UIBarButtonItem flex_doneStyleitemWithTitle:@"完成" target:self action:@selector(toggleEditing)]
+     ];
+     
+     self.toolbarItems.firstObject.tintColor = FLEXColor.destructiveColor;
+@@ -196,18 +196,18 @@
+ - (void)addTabButtonPressed:(UIBarButtonItem *)sender {
+     if (FLEXBookmarkManager.bookmarks.count) {
+         [FLEXAlert makeSheet:^(FLEXAlert *make) {
+-            make.title(@"New Tab");
++            make.title(@"新建标签页");
+-            make.button(@"Main Menu").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"主菜单").handler(^(NSArray<NSString *> *strings) {
+                 [self addTabAndDismiss:[FLEXNavigationController
+                     withRootViewController:[FLEXGlobalsViewController new]
+                 ]];
+             });
+-            make.button(@"Choose from Bookmarks").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"从书签选择").handler(^(NSArray<NSString *> *strings) {
+                 [self presentViewController:[FLEXNavigationController
+                     withRootViewController:[FLEXBookmarksViewController new]
+                 ] animated:YES completion:nil];
+             });
+-            make.button(@"Cancel").cancelStyle();
++            make.button(@"取消").cancelStyle();
+         } showFrom:self source:sender];
+     } else {
+         // No bookmarks, just open the main menu
+@@ -227,12 +227,12 @@
+ - (void)closeAllButtonPressed:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+         NSInteger count = self.openTabs.count;
+-        NSString *title = FLEXPluralFormatString(count, @"Close %@ tabs", @"Close %@ tab");
++        NSString *title = FLEXPluralFormatString(count, @"关闭 %@ 个标签页", @"关闭 %@ 个标签页");
+         make.button(title).destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             [self closeAll];
+             [self toggleEditing];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+@@ -263,7 +263,7 @@
+     UINavigationController *tab = self.openTabs[indexPath.row];
+     cell.imageView.image = self.tabSnapshots[indexPath.row];
+     cell.textLabel.text = tab.topViewController.title;
+-    cell.detailTextLabel.text = FLEXPluralString(tab.viewControllers.count, @"pages", @"page");
++    cell.detailTextLabel.text = FLEXPluralString(tab.viewControllers.count, @"页", @"页");
+     
+     if (!cell.tag) {
+         cell.textLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+@@ -287,7 +287,7 @@
+ - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+     if (self.editing) {
+         // Case: editing with multi-select
+-        self.toolbarItems.lastObject.title = @"Close Selected";
++        self.toolbarItems.lastObject.title = @"关闭所选";
+         self.toolbarItems.lastObject.tintColor = FLEXColor.destructiveColor;
+     } else {
+         if (self.activeIndex == indexPath.row && self.corePresenter != self.presentingViewController) {
+@@ -307,7 +307,7 @@
+     NSParameterAssert(self.editing);
+     
+     if (tableView.indexPathsForSelectedRows.count == 0) {
+-        self.toolbarItems.lastObject.title = @"Done";
++        self.toolbarItems.lastObject.title = @"完成";
+         self.toolbarItems.lastObject.tintColor = self.view.tintColor;
+     }
+ }
+
+diff --git a/Classes/ExplorerInterface/FLEXViewControllersViewController.m b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
+--- a/Classes/ExplorerInterface/FLEXViewControllersViewController.m
++++ b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
+@@ -41,7 +41,7 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+     
+-    self.title = @"View Controllers at Tap";
++    self.title = @"点选位置的视图控制器";
+     self.showsSearchBar = YES;
+     [self disableToolbar];
+ }
+@@ -65,7 +65,7 @@
+         animated:YES];
+     };
+     
+-    self.section.customTitle = @"View Controllers";
++    self.section.customTitle = @"视图控制器";
+     return @[self.section];
+ }
+ 
