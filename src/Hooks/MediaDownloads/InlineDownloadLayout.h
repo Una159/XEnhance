@@ -90,42 +90,46 @@ static inline bool NFBFindAdjacentDownloadSlot(NFBInlineRect bounds, const NFBIn
     return false;
 }
 
-// Plan a non-overlapping row with one additional action before the share
-// button (index is in physical left-to-right order). Preserve native order.
+// Plan a row with one additional plugin-owned action. The insertion index
+// is physical left-to-right. Preserve existing action dimensions and order;
+// distribute only proven spare width, never scale a native touch region or label.
 static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineRect* actions,
                                           size_t count, size_t insertion, NFBInlineRect* output) {
     if (!output || !actions || !NFBInlineRectValid(bounds) || count < 2 || count > 12 ||
-        insertion > count || bounds.height < 24)
+        insertion > count || bounds.height < 24 || bounds.width > 2000)
         return false;
-    const double width = bounds.width / (count + 1);
-    if (width < 28)
-        return false;
+    const double buttonWidth = 44;
+    double total = buttonWidth;
+    double buttonHeight = fmin(44, bounds.height);
+    const double centerY = actions[0].y + actions[0].height / 2;
     for (size_t i = 0; i < count; ++i) {
-        if (!NFBInlineRectValid(actions[i]))
+        const NFBInlineRect native = actions[i];
+        if (!NFBInlineRectValid(native) || native.y < bounds.y ||
+            native.y + native.height > bounds.y + bounds.height ||
+            native.x < bounds.x || native.x + native.width > bounds.x + bounds.width ||
+            fabs(native.y + native.height / 2 - centerY) > 12 ||
+            (i && native.x < actions[i - 1].x + actions[i - 1].width))
             return false;
-        // Existing action widths are not reserved space. They may include
-        // wide touch regions or count labels. The expanded layout allocates
-        // an independent slot and scales only if its content exceeds it.
-        if (fabs((actions[i].y + actions[i].height / 2) - (actions[0].y + actions[0].height / 2)) > 12)
-            return false;
-        if (i && actions[i].x < actions[i - 1].x)
-            return false;
+        total += native.width;
+        buttonHeight = fmin(buttonHeight, native.height);
     }
+    // Reflow is not permission to shrink original hit targets. If the user
+    // elects to remove an action, remeasure the resulting row separately.
+    const double freeWidth = bounds.width - total;
+    if (buttonHeight < 24 || freeWidth < 0.5 * count)
+        return false;
+    const double gap = freeWidth / count;
+    double cursor = bounds.x;
     for (size_t i = 0; i <= count; ++i) {
-        const double x = bounds.x + width * i;
-        const double usable = width - 0.5; // half-point separation avoids fractional-pixel overlap
         if (i == insertion) {
-            double height = fmin(44, bounds.height);
-            output[i] = (NFBInlineRect){x + .25, bounds.y + (bounds.height - height) / 2, usable, height};
+            const double y = fmin(fmax(centerY - buttonHeight / 2, bounds.y),
+                                  bounds.y + bounds.height - buttonHeight);
+            output[i] = (NFBInlineRect){cursor, y, buttonWidth, buttonHeight};
         } else {
-            NFBInlineRect native = actions[i < insertion ? i : i - 1];
-            double w = fmin(native.width, usable);
-            double scale = w / native.width;
-            double h = fmin(bounds.height, native.height * scale);
-            double center = fmin(fmax(native.y + native.height / 2, bounds.y + h / 2),
-                                 bounds.y + bounds.height - h / 2);
-            output[i] = (NFBInlineRect){x + (width - w) / 2, center - h / 2, w, h};
+            const NFBInlineRect native = actions[i < insertion ? i : i - 1];
+            output[i] = (NFBInlineRect){cursor, native.y, native.width, native.height};
         }
+        cursor += output[i].width + gap;
     }
     return true;
 }
