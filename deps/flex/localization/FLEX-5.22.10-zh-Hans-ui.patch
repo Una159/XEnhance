@@ -1,7 +1,8 @@
 FLEX 5.22.10 — Simplified Chinese UI text-only patch
 Upstream revision: 63a6f588841e94e4c3adaa045ff16eb8163f0bb4
 Scope: existing display strings only. No runtime, networking, activation, or build changes.
-Not a complete localization; not automatically applied by any project.
+Consolidated source-level UI translations from Una159/FLEX-CN (0e0c649).
+Static baseline checks only; not automatically applied by any project.
 
 Copyright (c) 2014-2016, Flipboard
 All rights reserved.
@@ -34,71 +35,6 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-diff --git a/Classes/Toolbar/FLEXExplorerToolbar.m b/Classes/Toolbar/FLEXExplorerToolbar.m
---- a/Classes/Toolbar/FLEXExplorerToolbar.m
-+++ b/Classes/Toolbar/FLEXExplorerToolbar.m
-@@ -71,19 +71,19 @@
-         // Buttons
-         if (@available(iOS 26, *)) {
-             UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
--            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
-+            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
--            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
-+            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
--            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
-+            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
--            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
-+            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
--            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
-+            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
--            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
-+            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
-         } else {
--            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:FLEXResources.globalsIcon];
-+            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:FLEXResources.globalsIcon];
--            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:FLEXResources.hierarchyIcon];
-+            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:FLEXResources.hierarchyIcon];
--            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:FLEXResources.selectIcon];
-+            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:FLEXResources.selectIcon];
--            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:FLEXResources.recentIcon];
-+            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:FLEXResources.recentIcon];
--            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:FLEXResources.moveIcon sibling:self.recentItem];
-+            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:FLEXResources.moveIcon sibling:self.recentItem];
--            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:FLEXResources.closeIcon];
-+            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:FLEXResources.closeIcon];
-         }
- 
-         // Selected view box //
-diff --git a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
---- a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
-+++ b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
-@@ -41,13 +41,13 @@
- + (NSString *)globalsTitleForSection:(FLEXGlobalsSectionKind)section {
-     switch (section) {
-         case FLEXGlobalsSectionCustom:
--            return @"Custom Additions";
-+            return @"自定义项目";
-         case FLEXGlobalsSectionProcessAndEvents:
--            return @"Process and Events";
-+            return @"进程与事件";
-         case FLEXGlobalsSectionAppShortcuts:
--            return @"App Shortcuts";
-+            return @"应用快捷入口";
-         case FLEXGlobalsSectionMisc:
--            return @"Miscellaneous";
-+            return @"其他";
- 
-         default:
-             @throw NSInternalInconsistencyException;
-@@ -170,7 +170,7 @@
-     self.title = @"💪  FLEX";
-     self.showsSearchBar = YES;
-     self.searchBarDebounceInterval = kFLEXDebounceInstant;
--    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"Back"];
-+    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"返回"];
-     
-     _manuallyDeselectOnAppear = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 10;
- }
 diff --git a/Classes/Core/Controllers/FLEXTableViewController.m b/Classes/Core/Controllers/FLEXTableViewController.m
 --- a/Classes/Core/Controllers/FLEXTableViewController.m
 +++ b/Classes/Core/Controllers/FLEXTableViewController.m
@@ -111,109 +47,212 @@ diff --git a/Classes/Core/Controllers/FLEXTableViewController.m b/Classes/Core/C
          self.searchController.searchResultsUpdater = (id)self;
          self.searchController.delegate = (id)self;
          if (@available(iOS 9.1, *)) {
-diff --git a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
---- a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
-+++ b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
-@@ -82,7 +82,7 @@
- - (void)refreshSnapshotView {
-     // Alert view to block interaction while we load everything
-     UIAlertController *loading = [FLEXAlert makeAlert:^(FLEXAlert *make) {
--        make.title(@"Please Wait").message(@"Generating snapshot…");
-+        make.title(@"请稍候").message(@"正在生成快照…");
-     }];
-     [self presentViewController:loading animated:YES completion:^{
-         self.snapshots = [self.views flex_mapped:^id(FHSView *view, NSUInteger idx) {
-@@ -208,10 +208,10 @@
- - (void)didPressOptionsButton:(UIBarButtonItem *)sender {
-     [FLEXAlert makeSheet:^(FLEXAlert *make) {
-         if (self.selectedView) {
--            make.button(@"Hide selected view").handler(^(NSArray<NSString *> *strings) {
-+            make.button(@"隐藏选中视图").handler(^(NSArray<NSString *> *strings) {
-                 [self.snapshotView hideView:[self snapshotForView:self.selectedView]];
-             });
--            make.button(@"Hide headers for views like this").handler(^(NSArray<NSString *> *strings) {
-+            make.button(@"隐藏此类视图的标题").handler(^(NSArray<NSString *> *strings) {
-                 Class cls = [self.selectedView class];
-                 if (![self.forceHideHeaders containsObject:cls]) {
-                     [self.forceHideHeaders addObject:[self.selectedView class]];
-@@ -219,14 +219,14 @@
-                 }
-             });
-         }
--        make.title(@"Options");
-+        make.title(@"选项");
--        make.button(@"Toggle headers").handler(^(NSArray<NSString *> *strings) {
-+        make.button(@"切换标题显示").handler(^(NSArray<NSString *> *strings) {
-             [self.snapshotView toggleShowHeaders];
-         });
--        make.button(@"Toggle outlines").handler(^(NSArray<NSString *> *strings) {
-+        make.button(@"切换轮廓显示").handler(^(NSArray<NSString *> *strings) {
-             [self.snapshotView toggleShowBorders];
-         });
--        make.button(@"Cancel").cancelStyle();
-+        make.button(@"取消").cancelStyle();
-     } showFrom:self source:sender];
- }
- 
-diff --git a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
---- a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
-+++ b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
-@@ -43,7 +43,7 @@
-     
-     self = [super init];
-     if (self) {
--        self.title = @"Preview";
-+        self.title = @"预览";
-         self.image = image;
-         _backgroundColors = @[FLEXResources.checkerPatternColor, UIColor.whiteColor, UIColor.blackColor];
+diff --git a/Classes/Core/FLEXSingleRowSection.m b/Classes/Core/FLEXSingleRowSection.m
+--- a/Classes/Core/FLEXSingleRowSection.m
++++ b/Classes/Core/FLEXSingleRowSection.m
+@@ -89,7 +89,7 @@
+ - (NSArray<NSString *> *)copyMenuItemsForRow:(NSInteger)row {
+     NSString *const text = [self titleForRow:row];
+     if (text.length) {
+-        return @[@"Text", text];
++        return @[@"文本", text];
      }
-@@ -137,10 +137,10 @@
-     
-     if (!canSaveToCameraRoll && !didShowWarning) {
-         didShowWarning = YES;
--        NSString *msg = @"Add 'NSPhotoLibraryUsageDescription' to this app's Info.plist to save images.";
-+        NSString *msg = @"保存图片需要在此应用的 Info.plist 中添加 NSPhotoLibraryUsageDescription。";
-         [FLEXAlert makeAlert:^(FLEXAlert *make) {
--            make.title(@"Reminder").message(msg);
-+            make.title(@"提示").message(msg);
--            make.button(@"OK").handler(^(NSArray<NSString *> *strings) {
-+            make.button(@"确定").handler(^(NSArray<NSString *> *strings) {
-                 [self presentViewController:activityVC animated:YES completion:nil];
-             });
-         } showFrom:self];
-diff --git a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
---- a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
-+++ b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
-@@ -59,7 +59,7 @@
-         self.viewsAtTap = viewsAtTap;
-         self.selectedView = selectedView;
+     return nil;
+ }
+diff --git a/Classes/Core/FLEXTableViewSection.m b/Classes/Core/FLEXTableViewSection.m
+--- a/Classes/Core/FLEXTableViewSection.m
++++ b/Classes/Core/FLEXTableViewSection.m
+@@ -92,7 +92,7 @@
          
--        self.title = @"View Hierarchy Tree";
-+        self.title = @"视图层级树";
+         for (NSInteger i = 0; i < copyItems.count; i += 2) {
+             NSString *key = copyItems[i], *value = copyItems[i+1];
+-            NSString *title = collapseMenu ? key : [@"Copy " stringByAppendingString:key];
++            NSString *title = collapseMenu ? key : [@"复制" stringByAppendingString:key];
+             
+             UIAction *copy = [UIAction
+                 actionWithTitle:title
+@@ -110,7 +110,7 @@
+         }
+         
+         UIMenu *copyMenu = [UIMenu
+-            flex_inlineMenuWithTitle:@"Copy…" 
++            flex_inlineMenuWithTitle:@"复制…" 
+             image:copyIcon
+             children:actions
+         ];
+diff --git a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputFontView.m b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputFontView.m
+--- a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputFontView.m
++++ b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputFontView.m
+@@ -25,12 +25,12 @@
+     if (self) {
+         self.fontNameInput = [[FLEXArgumentInputFontsPickerView alloc] initWithArgumentTypeEncoding:FLEXEncodeClass(NSString)];
+         self.fontNameInput.targetSize = FLEXArgumentInputViewSizeSmall;
+-        self.fontNameInput.title = @"Font Name:";
++        self.fontNameInput.title = @"字体名称：";
+         [self addSubview:self.fontNameInput];
+         
+         self.pointSizeInput = [FLEXArgumentInputViewFactory argumentInputViewForTypeEncoding:@encode(CGFloat)];
+         self.pointSizeInput.targetSize = FLEXArgumentInputViewSizeSmall;
+-        self.pointSizeInput.title = @"Point Size:";
++        self.pointSizeInput.title = @"字体大小：";
+         [self addSubview:self.pointSizeInput];
      }
- 
      return self;
-@@ -87,7 +87,7 @@
-     self.automaticallyShowsSearchBarCancelButton = NO;
-     if (self.showScopeBar) {
-         self.searchController.searchBar.showsScopeBar = YES;
--        self.searchController.searchBar.scopeButtonTitles = @[@"Full Hierarchy", @"Views at Tap"];
-+        self.searchController.searchBar.scopeButtonTitles = @[@"完整层级", @"点选位置的视图"];
-         self.selectedScope = FLEXHierarchyScopeViewsAtTap;
+diff --git a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputNotSupportedView.m b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputNotSupportedView.m
+--- a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputNotSupportedView.m
++++ b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputNotSupportedView.m
+@@ -16,7 +16,7 @@
+     if (self) {
+         self.inputTextView.userInteractionEnabled = NO;
+         self.inputTextView.backgroundColor = [FLEXColor secondaryGroupedBackgroundColorWithAlpha:0.5];
+-        self.inputPlaceholderText = @"nil  (type not supported)";
++        self.inputPlaceholderText = @"nil（不支持此类型）";
+         self.targetSize = FLEXArgumentInputViewSizeSmall;
      }
-     
-diff --git a/Classes/Utility/FLEXAlert.m b/Classes/Utility/FLEXAlert.m
---- a/Classes/Utility/FLEXAlert.m
-+++ b/Classes/Utility/FLEXAlert.m
-@@ -31,7 +31,7 @@
+     return self;
+diff --git a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputObjectView.m b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputObjectView.m
+--- a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputObjectView.m
++++ b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputObjectView.m
+@@ -78,7 +78,7 @@
+     switch (inputType) {
+         case FLEXArgInputObjectTypeJSON:
+             self.inputPlaceholderText =
+-            @"You can put any valid JSON here, such as a string, number, array, or dictionary:"
++            @"可在此输入有效 JSON，例如字符串、数字、数组或字典："
+             "\n\"This is a string\""
+             "\n1234"
+             "\n{ \"name\": \"Bob\", \"age\": 47 }"
+diff --git a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputStructView.m b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputStructView.m
+--- a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputStructView.m
++++ b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputStructView.m
+@@ -71,7 +71,7 @@
+             if (fieldIndex < customTitles.count) {
+                 inputView.title = customTitles[fieldIndex];
+             } else {
+-                inputView.title = [NSString stringWithFormat:@"%@ field %lu (%@)",
++                inputView.title = [NSString stringWithFormat:@"%@ 字段 %lu（%@）",
+                     structName, (unsigned long)fieldIndex, prettyTypeEncoding
+                 ];
+             }
+diff --git a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputTextView.m b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputTextView.m
+--- a/Classes/Editing/ArgumentInputViews/FLEXArgumentInputTextView.m
++++ b/Classes/Editing/ArgumentInputViews/FLEXArgumentInputTextView.m
+@@ -62,7 +62,7 @@
+         target:nil action:nil
+     ];
+     UIBarButtonItem *pasteItem = [[UIBarButtonItem alloc]
+-        initWithTitle:@"Paste" style:UIBarButtonItemStyleDone
++        initWithTitle:@"粘贴" style:UIBarButtonItemStyleDone
+         target:self.inputTextView action:@selector(paste:)
+     ];
+     UIBarButtonItem *doneItem = [[UIBarButtonItem alloc]
+diff --git a/Classes/Editing/FLEXDefaultEditorViewController.m b/Classes/Editing/FLEXDefaultEditorViewController.m
+--- a/Classes/Editing/FLEXDefaultEditorViewController.m
++++ b/Classes/Editing/FLEXDefaultEditorViewController.m
+@@ -23,7 +23,7 @@
  
- + (void)showAlert:(NSString *)title message:(NSString *)message from:(UIViewController *)viewController {
-     [self makeAlert:^(FLEXAlert *make) {
--        make.title(title).message(message).button(@"Dismiss").cancelStyle();
-+        make.title(title).message(message).button(@"关闭").cancelStyle();
-     } showFrom:viewController];
+ + (instancetype)target:(NSUserDefaults *)defaults key:(NSString *)key commitHandler:(void(^_Nullable)(void))onCommit {
+     FLEXDefaultEditorViewController *editor = [self target:defaults data:key commitHandler:onCommit];
+-    editor.title = @"Edit Default";
++    editor.title = @"编辑偏好值";
+     return editor;
  }
  
+diff --git a/Classes/Editing/FLEXFieldEditorViewController.m b/Classes/Editing/FLEXFieldEditorViewController.m
+--- a/Classes/Editing/FLEXFieldEditorViewController.m
++++ b/Classes/Editing/FLEXFieldEditorViewController.m
+@@ -34,14 +34,14 @@
+ 
+ + (instancetype)target:(id)target property:(nonnull FLEXProperty *)property commitHandler:(void(^)(void))onCommit {
+     FLEXFieldEditorViewController *editor = [self target:target data:property commitHandler:onCommit];
+-    editor.title = [@"Property: " stringByAppendingString:property.name];
++    editor.title = [@"属性：" stringByAppendingString:property.name];
+     editor.property = property;
+     return editor;
+ }
+ 
+ + (instancetype)target:(id)target ivar:(nonnull FLEXIvar *)ivar commitHandler:(void(^)(void))onCommit {
+     FLEXFieldEditorViewController *editor = [self target:target data:ivar commitHandler:onCommit];
+-    editor.title = [@"Ivar: " stringByAppendingString:ivar.name];
++    editor.title = [@"实例变量：" stringByAppendingString:ivar.name];
+     editor.ivar = ivar;
+     return editor;
+ }
+@@ -55,7 +55,7 @@
+ 
+     // Create getter button
+     _getterButton = [[UIBarButtonItem alloc]
+-        initWithTitle:@"Get"
++        initWithTitle:@"读取"
+         style:UIBarButtonItemStyleDone
+         target:self
+         action:@selector(getterButtonPressed:)
+@@ -76,7 +76,7 @@
+     // Don't show a "set" button for switches; we mutate when the switch is flipped
+     if ([inputView isKindOfClass:[FLEXArgumentInputSwitchView class]]) {
+         self.actionButton.enabled = NO;
+-        self.actionButton.title = @"Flip the switch to call the setter";
++        self.actionButton.title = @"切换开关以调用 setter";
+         // Put getter button before setter button 
+         self.toolbarItems = @[
+             UIBarButtonItem.flex_flexibleSpace, self.actionButton, self.getterButton
+@@ -92,7 +92,7 @@
+         NSError *error = nil;
+         [FLEXRuntimeUtility performSelector:setterSelector onObject:self.target withArguments:arguments error:&error];
+         if (error) {
+-            [FLEXAlert showAlert:@"Property Setter Failed" message:error.localizedDescription from:self];
++            [FLEXAlert showAlert:@"设置属性失败" message:error.localizedDescription from:self];
+             sender = nil; // Don't pop back
+         }
+     } else {
+diff --git a/Classes/Editing/FLEXMethodCallingViewController.m b/Classes/Editing/FLEXMethodCallingViewController.m
+--- a/Classes/Editing/FLEXMethodCallingViewController.m
++++ b/Classes/Editing/FLEXMethodCallingViewController.m
+@@ -30,7 +30,7 @@
+ 
+     self = [super initWithTarget:target data:method commitHandler:nil];
+     if (self) {
+-        self.title = method.isInstanceMethod ? @"Method: " : @"Class Method: ";
++        self.title = method.isInstanceMethod ? @"方法：" : @"类方法：";
+         self.title = [self.title stringByAppendingString:method.selectorString];
+     }
+ 
+@@ -40,12 +40,12 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+ 
+-    self.actionButton.title = @"Call";
++    self.actionButton.title = @"调用";
+ 
+     // Configure field editor view
+     self.fieldEditorView.argumentInputViews = [self argumentInputViews];
+     self.fieldEditorView.fieldDescription = [NSString stringWithFormat:
+-        @"Signature:\n%@\n\nReturn Type:\n%s",
++        @"签名：\n%@\n\n返回类型：\n%s",
+         self.method.description, (char *)self.method.returnType
+     ];
+ }
+@@ -92,7 +92,7 @@
+ 
+     // Display return value or error
+     if (error) {
+-        [FLEXAlert showAlert:@"Method Call Failed" message:error.localizedDescription from:self];
++        [FLEXAlert showAlert:@"方法调用失败" message:error.localizedDescription from:self];
+     } else if (returnValue) {
+         // For non-nil (or void) return types, push an explorer view controller to display the returned object
+         returnValue = [FLEXRuntimeUtility potentiallyUnwrapBoxedPointer:returnValue type:self.method.returnType];
+diff --git a/Classes/Editing/FLEXVariableEditorViewController.m b/Classes/Editing/FLEXVariableEditorViewController.m
+--- a/Classes/Editing/FLEXVariableEditorViewController.m
++++ b/Classes/Editing/FLEXVariableEditorViewController.m
+@@ -95,7 +95,7 @@
+     [self.scrollView addSubview:self.fieldEditorView];
+     
+     _actionButton = [[UIBarButtonItem alloc]
+-        initWithTitle:@"Set"
++        initWithTitle:@"设置"
+         style:UIBarButtonItemStyleDone
+         target:self
+         action:@selector(actionButtonPressed:)
 diff --git a/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m b/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
 --- a/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
 +++ b/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m
@@ -272,7 +311,204 @@ diff --git a/Classes/ExplorerInterface/Bookmarks/FLEXBookmarksViewController.m b
          self.toolbarItems.lastObject.tintColor = self.view.tintColor;
      }
  }
-
+diff --git a/Classes/ExplorerInterface/FLEXViewControllersViewController.m b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
+--- a/Classes/ExplorerInterface/FLEXViewControllersViewController.m
++++ b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
+@@ -41,7 +41,7 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+     
+-    self.title = @"View Controllers at Tap";
++    self.title = @"点选位置的视图控制器";
+     self.showsSearchBar = YES;
+     [self disableToolbar];
+ }
+@@ -65,7 +65,7 @@
+         animated:YES];
+     };
+     
+-    self.section.customTitle = @"View Controllers";
++    self.section.customTitle = @"视图控制器";
+     return @[self.section];
+ }
+ 
+diff --git a/Classes/ExplorerInterface/FLEXWindowManagerController.m b/Classes/ExplorerInterface/FLEXWindowManagerController.m
+--- a/Classes/ExplorerInterface/FLEXWindowManagerController.m
++++ b/Classes/ExplorerInterface/FLEXWindowManagerController.m
+@@ -32,9 +32,9 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+     
+-    self.title = @"Windows";
++    self.title = @"窗口";
+     if (@available(iOS 13, *)) {
+-        self.title = @"Windows and Scenes";
++        self.title = @"窗口与场景";
+     }
+     
+     [self disableToolbar];
+@@ -49,7 +49,7 @@
+     self.windows = UIApplication.sharedApplication.windows;
+     self.keyWindowSubtitle = self.windowSubtitles[[self.windows indexOfObject:self.keyWindow]];
+     self.windowSubtitles = [self.windows flex_mapped:^id(UIWindow *window, NSUInteger idx) {
+-        return [NSString stringWithFormat:@"Level: %@ — Root: %@",
++        return [NSString stringWithFormat:@"层级：%@ — 根控制器：%@",
+             @(window.windowLevel), window.rootViewController
+         ];
+     }];
+@@ -87,14 +87,14 @@
+     }
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Keep Changes?");
++        make.title(@"保留更改？");
+-        make.message(@"If you do not wish to keep these settings, choose 'Revert Changes' below.");
++        make.message(@"如果不想保留更改，请选择下方的“撤销更改”。");
+         
+-        make.button(@"Keep Changes").destructiveStyle();
++        make.button(@"保留更改").destructiveStyle();
+-        make.button(@"Keep Changes and Dismiss").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++        make.button(@"保留更改并关闭").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             [self dismissAnimated];
+         });
+-        make.button(@"Revert Changes").cancelStyle().handler(^(NSArray<NSString *> *strings) {
++        make.button(@"撤销更改").cancelStyle().handler(^(NSArray<NSString *> *strings) {
+             revertBlock();
+             [self reloadData];
+             [self.tableView reloadData];
+@@ -109,7 +109,7 @@
+     
+     if ([scene isKindOfClass:[UIWindowScene class]]) {
+         UIWindowScene *windowScene = (id)scene;
+-        suffix = FLEXPluralString(windowScene.windows.count, @"windows", @"window");
++        suffix = FLEXPluralString(windowScene.windows.count, @"个窗口", @"个窗口");
+     }
+     
+     NSMutableString *description = state.mutableCopy;
+@@ -126,16 +126,16 @@
+ - (NSString *)stringFromSceneState:(UISceneActivationState)state API_AVAILABLE(ios(13)) {
+     switch (state) {
+         case UISceneActivationStateUnattached:
+-            return @"Unattached";
++            return @"未连接";
+         case UISceneActivationStateForegroundActive:
+-            return @"Active";
++            return @"活跃";
+         case UISceneActivationStateForegroundInactive:
+-            return @"Inactive";
++            return @"非活跃";
+         case UISceneActivationStateBackground:
+-            return @"Backgrounded";
++            return @"后台";
+     }
+     
+-    return [NSString stringWithFormat:@"Unknown state: %@", @(state)];
++    return [NSString stringWithFormat:@"未知状态：%@", @(state)];
+ }
+ 
+ 
+@@ -151,9 +151,9 @@
+ 
+ - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+     switch (section) {
+-        case 0: return @"Key Window";
++        case 0: return @"关键窗口";
+-        case 1: return @"Windows";
++        case 1: return @"窗口";
+-        case 2: return @"Connected Scenes";
++        case 2: return @"已连接的场景";
+     }
+     
+     return nil;
+@@ -187,7 +187,7 @@
+     
+     cell.textLabel.text = window.description;
+     cell.detailTextLabel.text = [NSString
+-        stringWithFormat:@"Level: %@ — Root: %@",
++        stringWithFormat:@"层级：%@ — 根控制器：%@",
+         @((NSInteger)window.windowLevel), window.rootViewController.class
+     ];
+     
+@@ -227,20 +227,20 @@
+                     
+                     if (isWindowScene) {
+                         if (isFLEXScene) {
+-                            make.message(@"Already the FLEX window scene");
++                            make.message(@"已是 FLEX 窗口场景");
+                         }
+                         
+-                        make.button(@"Set as FLEX Window Scene")
++                        make.button(@"设为 FLEX 窗口场景")
+                         .handler(^(NSArray<NSString *> *strings) {
+                             flex.windowScene = (id)scene;
+                             [self showRevertOrDismissAlert:^{
+                                 flex.windowScene = oldScene;
+                             }];
+                         }).enabled(!isFLEXScene);
+-                        make.button(@"Cancel").cancelStyle();
++                        make.button(@"取消").cancelStyle();
+                     } else {
+-                        make.message(@"Not a UIWindowScene");
++                        make.message(@"不是 UIWindowScene");
+-                        make.button(@"Dismiss").cancelStyle().handler(cancelHandler);
++                        make.button(@"关闭").cancelStyle().handler(cancelHandler);
+                     }
+                 } showFrom:self];
+             }
+@@ -251,33 +251,33 @@
+     __block BOOL wasVisible;
+     
+     subtitle = [subtitle stringByAppendingString:
+-        @"\n\n1) Adjust the FLEX window level relative to this window,\n"
++        @"\n\n1）相对于此窗口调整 FLEX 窗口层级；\n"
+-        "2) adjust this window's level relative to the FLEX window,\n"
++        "2）相对于 FLEX 窗口调整此窗口层级；\n"
+-        "3) set this window's level to a specific value, or\n"
++        "3）将此窗口层级设为指定值；\n"
+-        "4) make this window the key window if it isn't already."
++        "4）如果此窗口尚非关键窗口，可将其设为关键窗口。"
+     ];
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+         make.title(NSStringFromClass(window.class)).message(subtitle);
+-        make.button(@"Adjust FLEX Window Level").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"调整 FLEX 窗口层级").handler(^(NSArray<NSString *> *strings) {
+             targetWindow = flex; oldLevel = flex.windowLevel;
+             flex.windowLevel = window.windowLevel + strings.firstObject.integerValue;
+             
+             [self showRevertOrDismissAlert:^{ targetWindow.windowLevel = oldLevel; }];
+         });
+-        make.button(@"Adjust This Window's Level").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"调整此窗口层级").handler(^(NSArray<NSString *> *strings) {
+             targetWindow = window; oldLevel = window.windowLevel;
+             window.windowLevel = flex.windowLevel + strings.firstObject.integerValue;
+             
+             [self showRevertOrDismissAlert:^{ targetWindow.windowLevel = oldLevel; }];
+         });
+-        make.button(@"Set This Window's Level").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"设置此窗口层级").handler(^(NSArray<NSString *> *strings) {
+             targetWindow = window; oldLevel = window.windowLevel;
+             window.windowLevel = strings.firstObject.integerValue;
+             
+             [self showRevertOrDismissAlert:^{ targetWindow.windowLevel = oldLevel; }];
+         });
+-        make.button(@"Make Key And Visible").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"设为关键窗口并显示").handler(^(NSArray<NSString *> *strings) {
+             oldKeyWindow = UIApplication.sharedApplication.keyWindow;
+             wasVisible = window.hidden;
+             [window makeKeyAndVisible];
+@@ -287,9 +287,9 @@
+                 [oldKeyWindow makeKeyWindow];
+             }];
+         }).enabled(!window.isKeyWindow && !window.hidden);
+-        make.button(@"Cancel").cancelStyle().handler(cancelHandler);
++        make.button(@"取消").cancelStyle().handler(cancelHandler);
+         
+-        make.textField(@"+/- window level, i.e. 5 or -10");
++        make.textField(@"窗口层级增减量，例如 5 或 -10");
+     } showFrom:self];
+ }
+ 
 diff --git a/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m b/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
 --- a/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
 +++ b/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m
@@ -365,25 +601,2767 @@ diff --git a/Classes/ExplorerInterface/Tabs/FLEXTabsViewController.m b/Classes/E
          self.toolbarItems.lastObject.tintColor = self.view.tintColor;
      }
  }
-
-diff --git a/Classes/ExplorerInterface/FLEXViewControllersViewController.m b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
---- a/Classes/ExplorerInterface/FLEXViewControllersViewController.m
-+++ b/Classes/ExplorerInterface/FLEXViewControllersViewController.m
-@@ -41,7 +41,7 @@
+diff --git a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXSQLiteDatabaseManager.m b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXSQLiteDatabaseManager.m
+--- a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXSQLiteDatabaseManager.m
++++ b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXSQLiteDatabaseManager.m
+@@ -186,7 +186,7 @@
+             } else {
+                 // We executed a query like INSERT, UDPATE, or DELETE
+                 int rowsAffected = sqlite3_changes(_db);
+-                NSString *message = [NSString stringWithFormat:@"%d row(s) affected", rowsAffected];
++                NSString *message = [NSString stringWithFormat:@"影响 %d 行", rowsAffected];
+                 result = _lastResult = [FLEXSQLResult message:message];
+             }
+         } else {
+@@ -296,7 +296,7 @@
+         case SQLITE_FLOAT:
+             return  @(sqlite3_column_double(stmt, columnIdx)).stringValue;
+         case SQLITE_BLOB:
+-            return [NSString stringWithFormat:@"Data (%@ bytes)",
++            return [NSString stringWithFormat:@"数据（%@ 字节）",
+                 @([self dataForColumnIndex:columnIdx stmt:stmt].length)
+             ];
+             
+diff --git a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableContentViewController.m b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableContentViewController.m
+--- a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableContentViewController.m
++++ b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableContentViewController.m
+@@ -160,16 +160,16 @@
+     }];
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title([@"Row " stringByAppendingString:@(row).stringValue]);
++        make.title([@"行 " stringByAppendingString:@(row).stringValue]);
+         NSString *message = [fields componentsJoinedByString:@"\n\n"];
+         make.message(message);
+-        make.button(@"Copy").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制").handler(^(NSArray<NSString *> *strings) {
+             UIPasteboard.generalPasteboard.string = message;
+         });
+-        make.button(@"Copy as CSV").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制为 CSV").handler(^(NSArray<NSString *> *strings) {
+             UIPasteboard.generalPasteboard.string = [values componentsJoinedByString:@", "];
+         });
+-        make.button(@"Focus on Row").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"定位到该行").handler(^(NSArray<NSString *> *strings) {
+             UIViewController *focusedRow = [FLEXTableRowDataViewController
+                 rows:[NSDictionary dictionaryWithObjects:self.rows[row] forKeys:self.columns]
+             ];
+@@ -179,7 +179,7 @@
+         // Option to delete row
+         BOOL hasRowID = self.rows.count && row < self.rows.count;
+         if (hasRowID && self.canRefresh) {
+-            make.button(@"Delete").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++            make.button(@"删除").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+                 NSString *deleteRow = [NSString stringWithFormat:
+                     @"DELETE FROM %@ WHERE rowid = %@",
+                     self.tableName, self.rowIDs[row]
+@@ -194,7 +194,7 @@
+             });
+         }
+         
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -279,10 +279,10 @@
+     NSParameterAssert(self.tableName);
+ 
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Delete All Rows");
++        make.title(@"删除全部行");
+-        make.message(@"All rows in this table will be permanently deleted.\nDo you want to proceed?");
++        make.message(@"此表中的全部行将永久删除。\n确定继续？");
+         
+-        make.button(@"Yes, I'm sure").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++        make.button(@"确认删除").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             NSString *deleteAll = [NSString stringWithFormat:@"DELETE FROM %@", self.tableName];
+             [self executeStatementAndShowResult:deleteAll completion:^(BOOL success) {
+                 // Only dismiss on success
+@@ -291,7 +291,7 @@
+                 }
+             }];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -299,11 +299,11 @@
+     NSParameterAssert(self.tableName);
+ 
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Add a New Row");
++        make.title(@"新增一行");
+-        make.message(@"Comma separate values to use in an INSERT statement.\n\n");
++        make.message(@"输入用于 INSERT 语句的逗号分隔值。\n\n");
+         make.message(@"INSERT INTO [table] VALUES (your_input)");
+         make.textField(@"5, 'John Smith', 14,...");
+-        make.button(@"Insert").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"插入").handler(^(NSArray<NSString *> *strings) {
+             NSString *statement = [NSString stringWithFormat:
+                 @"INSERT INTO %@ VALUES (%@)", self.tableName, strings[0]
+             ];
+@@ -314,7 +314,7 @@
+                 }
+             }];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -328,11 +328,11 @@
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+         if (result.isError) {
+-            make.title(@"Error");
++            make.title(@"错误");
+         }
+         
+-        make.message(result.message ?: @"<no output>");
++        make.message(result.message ?: @"<无输出>");
+-        make.button(@"Dismiss").cancelStyle().handler(^(NSArray<NSString *> *_) {
++        make.button(@"关闭").cancelStyle().handler(^(NSArray<NSString *> *_) {
+             if (completion) {
+                 completion(!result.isError);
+             }
+diff --git a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableListViewController.m b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableListViewController.m
+--- a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableListViewController.m
++++ b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableListViewController.m
+@@ -86,7 +86,7 @@
+ 
+ - (void)reloadData {
+     self.tables.customTitle = [NSString
+-        stringWithFormat:@"Tables (%@)", @(self.tables.filteredList.count)
++        stringWithFormat:@"数据表（%@）", @(self.tables.filteredList.count)
+     ];
+     
+     [super reloadData];
+@@ -100,12 +100,12 @@
+     FLEXSQLiteDatabaseManager *database = self.dbm;
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Execute an SQL query");
++        make.title(@"执行 SQL 查询");
+         make.configuredTextField(^(UITextField *textField) {
+             textField.text = prefillQuery;
+         });
+         
+-        make.button(@"Run").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"运行").handler(^(NSArray<NSString *> *strings) {
+             NSString *query = strings[0];
+             FLEXSQLResult *result = [database executeStatement:query];
+             
+@@ -113,16 +113,16 @@
+                 // Allow users to edit their last query if it had an error
+                 if ([result.message containsString:@"error"]) {
+                     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                        make.title(@"Error").message(result.message);
++                        make.title(@"错误").message(result.message);
+-                        make.button(@"Edit Query").preferred().handler(^(NSArray<NSString *> *_) {
++                        make.button(@"编辑查询").preferred().handler(^(NSArray<NSString *> *_) {
+                             // Show query editor again with our last input
+                             [self showQueryInput:query];
+                         });
+                         
+-                        make.button(@"Cancel").cancelStyle();
++                        make.button(@"取消").cancelStyle();
+                     } showFrom:self];
+                 } else {
+-                    [FLEXAlert showAlert:@"Message" message:result.message from:self];
++                    [FLEXAlert showAlert:@"消息" message:result.message from:self];
+                 }
+             } else {
+                 UIViewController *resultsScreen = [FLEXTableContentViewController
+@@ -132,7 +132,7 @@
+                 [self.navigationController pushViewController:resultsScreen animated:YES];
+             }
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+     
+diff --git a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableRowDataViewController.m b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableRowDataViewController.m
+--- a/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableRowDataViewController.m
++++ b/Classes/GlobalStateExplorers/DatabaseBrowser/FLEXTableRowDataViewController.m
+@@ -42,9 +42,9 @@
+     section.selectionHandler = ^(UIViewController *host, NSString *column) {
+         UIPasteboard.generalPasteboard.string = rowsByColumn[column].description;
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title(@"Column Copied to Clipboard");
++            make.title(@"列已复制到剪贴板");
+             make.message(rowsByColumn[column].description);
+-            make.button(@"Dismiss").cancelStyle();
++            make.button(@"关闭").cancelStyle();
+         } showFrom:host];
+     };
+ 
+diff --git a/Classes/GlobalStateExplorers/FLEXAPNSViewController.m b/Classes/GlobalStateExplorers/FLEXAPNSViewController.m
+--- a/Classes/GlobalStateExplorers/FLEXAPNSViewController.m
++++ b/Classes/GlobalStateExplorers/FLEXAPNSViewController.m
+@@ -244,7 +244,7 @@
  - (void)viewDidLoad {
      [super viewDidLoad];
      
--    self.title = @"View Controllers at Tap";
-+    self.title = @"点选位置的视图控制器";
-     self.showsSearchBar = YES;
-     [self disableToolbar];
- }
-@@ -65,7 +65,7 @@
-         animated:YES];
-     };
+-    self.title = @"Push Notifications";
++    self.title = @"推送通知";
      
--    self.section.customTitle = @"View Controllers";
-+    self.section.customTitle = @"视图控制器";
-     return @[self.section];
+     self.refreshControl = [UIRefreshControl new];
+     [self.refreshControl addTarget:self action:@selector(reloadData) forControlEvents:UIControlEventValueChanged];
+@@ -259,22 +259,22 @@
  }
  
+ - (NSArray<FLEXTableViewSection *> *)makeSections {
+-    self.deviceToken = [FLEXSingleRowSection title:@"APNS Device Token" reuse:nil cell:^(UITableViewCell *cell) {
++    self.deviceToken = [FLEXSingleRowSection title:@"APNs 设备令牌" reuse:nil cell:^(UITableViewCell *cell) {
+         NSString *tokenString = FLEXAPNSViewController.deviceTokenString;
+         if (tokenString) {
+             cell.textLabel.text = tokenString;
+             cell.textLabel.numberOfLines = 0;
+         }
+         else if (!NSUserDefaults.standardUserDefaults.flex_enableAPNSCapture) {
+-            cell.textLabel.text = @"APNS capture disabled";
++            cell.textLabel.text = @"APNs 记录已关闭";
+         }
+         else {
+-            cell.textLabel.text = @"Not yet registered";
++            cell.textLabel.text = @"尚未注册";
+         }
+     }];
+     self.deviceToken.selectionAction = ^(UIViewController *host) {
+         UIPasteboard.generalPasteboard.string = FLEXAPNSViewController.deviceTokenString;
+-        [FLEXAlert showQuickAlert:@"Copied to Clipboard" from:host];
++        [FLEXAlert showQuickAlert:@"已复制到剪贴板" from:host];
+     };
+     
+     // Remote Notifications //
+@@ -290,7 +290,7 @@
+         }
+     ];
+     
+-    self.remoteNotifications.customTitle = @"Remote Notifications";
++    self.remoteNotifications.customTitle = @"远程通知";
+     self.remoteNotifications.selectionHandler = ^(UIViewController *host, NSDictionary *notif) {
+         [host.navigationController pushViewController:[
+             FLEXObjectExplorerFactory explorerViewControllerForObject:notif
+@@ -317,7 +317,7 @@
+             }
+         ];
+         
+-        self.userNotifications.customTitle = @"Push Notifications";
++        self.userNotifications.customTitle = @"推送通知";
+         self.userNotifications.selectionHandler = ^(UIViewController *host, UNNotification *notif) {
+             [host.navigationController pushViewController:[
+                 FLEXObjectExplorerFactory explorerViewControllerForObject:notif.request
+@@ -335,7 +335,7 @@
+     [self.refreshControl endRefreshing];
+     
+     self.remoteNotifications.customTitle = [NSString stringWithFormat:
+-        @"%@ notifications", @(self.remoteNotifications.filteredList.count)
++        @"%@ 条通知", @(self.remoteNotifications.filteredList.count)
+     ];
+     [super reloadData];
+ }
+@@ -344,25 +344,25 @@
+     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+     BOOL enabled = defaults.flex_enableAPNSCapture;
+ 
+-    NSString *apnsToggle = enabled ? @"Disable Capture" : @"Enable Capture";
++    NSString *apnsToggle = enabled ? @"停止记录" : @"启用记录";
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Settings")
++        make.title(@"设置")
+-            .message(@"Enable or disable the capture of push notifications.\n\n")
++            .message(@"启用或关闭推送通知记录。\n\n")
+-            .message(@"This will hook UIApplicationMain on launch until it is disabled, ")
++            .message(@"启用后将在应用启动时拦截 UIApplicationMain，直至关闭。")
+-            .message(@"and swizzle some app delegate methods. Restart the app for changes to take effect.");
++            .message(@"部分应用委托方法会被替换。重启应用后生效。");
+         
+         make.button(apnsToggle).destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             [defaults flex_toggleBoolForKey:kFLEXDefaultsAPNSCaptureEnabledKey];
+         });
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+     } showFrom:self];
+ }
+ 
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"📌  Push Notifications";
++    return @"📌  推送通知";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+diff --git a/Classes/GlobalStateExplorers/FLEXAddressExplorerCoordinator.m b/Classes/GlobalStateExplorers/FLEXAddressExplorerCoordinator.m
+--- a/Classes/GlobalStateExplorers/FLEXAddressExplorerCoordinator.m
++++ b/Classes/GlobalStateExplorers/FLEXAddressExplorerCoordinator.m
+@@ -23,16 +23,16 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"🔎  Address Explorer";
++    return @"🔎  地址浏览";
+ }
+ 
+ + (FLEXGlobalsEntryRowAction)globalsEntryRowAction:(FLEXGlobalsRow)row {
+     return ^(UITableViewController *host) {
+ 
+-        NSString *title = @"Explore Object at Address";
++        NSString *title = @"查看指定地址的对象";
+-        NSString *message = @"Paste a hexadecimal address below, starting with '0x'. "
++        NSString *message = @"请检查十六进制地址格式。"
+-        "Use the unsafe option if you need to bypass pointer validation, "
++        "不安全操作会跳过指针校验，"
+-        "but know that it may crash the app if the address is invalid.";
++        "地址无效时可能导致应用崩溃。";
+ 
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+             make.title(title).message(message);
+@@ -45,13 +45,13 @@
+                     [textField selectAll:nil];
+                 }
+             });
+-            make.button(@"Explore").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"查看").handler(^(NSArray<NSString *> *strings) {
+                 [host tryExploreAddress:strings.firstObject safely:YES];
+             });
+-            make.button(@"Unsafe Explore").destructiveStyle().handler(^(NSArray *strings) {
++            make.button(@"不安全查看").destructiveStyle().handler(^(NSArray *strings) {
+                 [host tryExploreAddress:strings.firstObject safely:NO];
+             });
+-            make.button(@"Cancel").cancelStyle();
++            make.button(@"取消").cancelStyle();
+         } showFrom:host];
+ 
+     };
+@@ -76,10 +76,10 @@
+ 
+     if (didParseAddress) {
+         if (safely && ![FLEXRuntimeUtility pointerIsValidObjcObject:pointerValue]) {
+-            error = @"The given address is unlikely to be a valid object.";
++            error = @"指定地址可能不是有效对象。";
+         }
+     } else {
+-        error = @"Malformed address. Make sure it's not too long and starts with '0x'.";
++        error = @"地址格式无效，请检查输入。";
+     }
+ 
+     if (!error) {
+@@ -87,7 +87,7 @@
+         FLEXObjectExplorerViewController *explorer = [FLEXObjectExplorerFactory explorerViewControllerForObject:object];
+         [self.navigationController pushViewController:explorer animated:YES];
+     } else {
+-        [FLEXAlert showAlert:@"Uh-oh" message:error from:self];
++        [FLEXAlert showAlert:@"提示" message:error from:self];
+         [self deselectSelectedRow];
+     }
+ }
+diff --git a/Classes/GlobalStateExplorers/FLEXCookiesViewController.m b/Classes/GlobalStateExplorers/FLEXCookiesViewController.m
+--- a/Classes/GlobalStateExplorers/FLEXCookiesViewController.m
++++ b/Classes/GlobalStateExplorers/FLEXCookiesViewController.m
+@@ -23,7 +23,7 @@
+ - (void)viewDidLoad {
+     [super viewDidLoad];
+ 
+-    self.title = @"Cookies";
++    self.title = @"网站 Cookie";
+ }
+ 
+ - (NSString *)headerTitle {
+@@ -66,7 +66,7 @@
+ 
+ - (void)reloadData {
+     self.headerTitle = [NSString stringWithFormat:
+-        @"%@ cookies", @(self.cookies.filteredList.count)
++        @"%@ 个 Cookie", @(self.cookies.filteredList.count)
+     ];
+     [super reloadData];
+ }
+@@ -74,7 +74,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"🍪  Cookies";
++    return @"🍪  网站 Cookie";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+diff --git a/Classes/GlobalStateExplorers/FLEXLiveObjectsController.m b/Classes/GlobalStateExplorers/FLEXLiveObjectsController.m
+--- a/Classes/GlobalStateExplorers/FLEXLiveObjectsController.m
++++ b/Classes/GlobalStateExplorers/FLEXLiveObjectsController.m
+@@ -116,7 +116,7 @@
+     if (filteredCount == totalCount) {
+         // Unfiltered
+         self.headerTitle = [NSString
+-            stringWithFormat:@"%@ objects, %@",
++            stringWithFormat:@"%@ 个对象，%@",
+             @(totalCount), [NSByteCountFormatter
+                 stringFromByteCount:totalSize
+                 countStyle:NSByteCountFormatterCountStyleFile
+@@ -124,7 +124,7 @@
+         ];
+     } else {
+         self.headerTitle = [NSString
+-            stringWithFormat:@"%@ of %@ objects, %@",
++            stringWithFormat:@"%@ / %@ 个对象，%@",
+             @(filteredCount), @(totalCount), [NSByteCountFormatter
+                 stringFromByteCount:filteredSize
+                 countStyle:NSByteCountFormatterCountStyleFile
+@@ -137,7 +137,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"💩  Heap Objects";
++    return @"💩  堆对象";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+diff --git a/Classes/GlobalStateExplorers/FLEXObjectListViewController.m b/Classes/GlobalStateExplorers/FLEXObjectListViewController.m
+--- a/Classes/GlobalStateExplorers/FLEXObjectListViewController.m
++++ b/Classes/GlobalStateExplorers/FLEXObjectListViewController.m
+@@ -115,7 +115,7 @@
+ 
+ + (NSArray<NSString *> *)defaultSectionTitles {
+     return @[
+-        @"", @"AutoLayout", @"Key-Value Observing", @"FLEX"
++        @"", @"自动布局", @"键值观察", @"FLEX"
+     ];
+ }
+ 
+@@ -160,7 +160,7 @@
+ + (instancetype)subclassesOfClassWithName:(NSString *)className {
+     NSArray<FLEXObjectRef *> *references = [FLEXRuntimeUtility subclassesOfClassWithName:className];
+     FLEXObjectListViewController *controller = [[self alloc] initWithReferences:references];
+-    controller.title = [NSString stringWithFormat:@"Subclasses of %@ (%@)",
++    controller.title = [NSString stringWithFormat:@"%@ 的子类（%@）",
+         className, @(references.count)
+     ];
+ 
+@@ -177,7 +177,7 @@
+         predicates:self.defaultPredicates
+         sectionTitles:self.defaultSectionTitles
+     ];
+-    viewController.title = [NSString stringWithFormat:@"Referencing %@ %p",
++    viewController.title = [NSString stringWithFormat:@"引用 %@ %p",
+         [FLEXRuntimeUtility safeClassNameForObject:object], object
+     ];
+     return viewController;
+diff --git a/Classes/GlobalStateExplorers/FLEXWebViewController.m b/Classes/GlobalStateExplorers/FLEXWebViewController.m
+--- a/Classes/GlobalStateExplorers/FLEXWebViewController.m
++++ b/Classes/GlobalStateExplorers/FLEXWebViewController.m
+@@ -43,7 +43,7 @@
+             "<meta name='viewport' content='initial-scale=1.0'></head><body><pre>%@</pre></body>";
+ 
+         // Loading message for when input text takes a long time to escape
+-        NSString *loadingMessage = [NSString stringWithFormat:html, @"Loading..."];
++        NSString *loadingMessage = [NSString stringWithFormat:html, @"正在加载…"];
+         [self.webView loadHTMLString:loadingMessage baseURL:nil];
+ 
+         // Escape HTML on a background thread
+@@ -80,7 +80,7 @@
+     
+     if (self.originalText.length > 0) {
+         self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
+-            initWithTitle:@"Copy" style:UIBarButtonItemStylePlain target:self action:@selector(copyButtonTapped:)
++            initWithTitle:@"复制" style:UIBarButtonItemStylePlain target:self action:@selector(copyButtonTapped:)
+         ];
+     }
+ }
+diff --git a/Classes/GlobalStateExplorers/FileBrowser/FLEXFileBrowserController.m b/Classes/GlobalStateExplorers/FileBrowser/FLEXFileBrowserController.m
+--- a/Classes/GlobalStateExplorers/FileBrowser/FLEXFileBrowserController.m
++++ b/Classes/GlobalStateExplorers/FileBrowser/FLEXFileBrowserController.m
+@@ -92,7 +92,7 @@
+     self.showsSearchBar = YES;
+     self.searchBarDebounceInterval = kFLEXDebounceForAsyncSearch;
+     [self addToolbarItems:@[
+-        [[UIBarButtonItem alloc] initWithTitle:@"Sort"
++        [[UIBarButtonItem alloc] initWithTitle:@"排序"
+                                          style:UIBarButtonItemStylePlain
+                                         target:self
+                                         action:@selector(sortDidTouchUpInside:)]
+@@ -100,20 +100,20 @@
+ }
+ 
+ - (void)sortDidTouchUpInside:(UIBarButtonItem *)sortButton {
+-    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:@"Sort"
++    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:@"排序"
+                                                                              message:nil
+                                                                       preferredStyle:UIAlertControllerStyleActionSheet];
+-    [alertController addAction:[UIAlertAction actionWithTitle:@"None"
++    [alertController addAction:[UIAlertAction actionWithTitle:@"无"
+                                                         style:UIAlertActionStyleCancel
+                                                       handler:^(UIAlertAction * _Nonnull action) {
+         [self sortWithAttribute:FLEXFileBrowserSortAttributeNone];
+     }]];
+-    [alertController addAction:[UIAlertAction actionWithTitle:@"Name"
++    [alertController addAction:[UIAlertAction actionWithTitle:@"名称"
+                                                         style:UIAlertActionStyleDefault
+                                                       handler:^(UIAlertAction * _Nonnull action) {
+         [self sortWithAttribute:FLEXFileBrowserSortAttributeName];
+     }]];
+-    [alertController addAction:[UIAlertAction actionWithTitle:@"Creation Date"
++    [alertController addAction:[UIAlertAction actionWithTitle:@"创建日期"
+                                                         style:UIAlertActionStyleDefault
+                                                       handler:^(UIAlertAction * _Nonnull action) {
+         [self sortWithAttribute:FLEXFileBrowserSortAttributeCreationDate];
+@@ -130,8 +130,8 @@
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+     switch (row) {
+-        case FLEXGlobalsRowBrowseBundle: return @"📁  Browse Bundle Directory";
++        case FLEXGlobalsRowBrowseBundle: return @"📁  浏览应用资源目录";
+-        case FLEXGlobalsRowBrowseContainer: return @"📁  Browse Container Directory";
++        case FLEXGlobalsRowBrowseContainer: return @"📁  浏览应用容器目录";
+         default: return nil;
+     }
+ }
+@@ -183,12 +183,12 @@
+ 
+     NSString *sizeString = nil;
+     if (!currentSize) {
+-        sizeString = @"Computing size…";
++        sizeString = @"正在计算大小…";
+     } else {
+         sizeString = [NSByteCountFormatter stringFromByteCount:[currentSize longLongValue] countStyle:NSByteCountFormatterCountStyleFile];
+     }
+ 
+-    return [NSString stringWithFormat:@"%lu files (%@)", (unsigned long)currentPaths.count, sizeString];
++    return [NSString stringWithFormat:@"%lu 个文件（%@）", (unsigned long)currentPaths.count, sizeString];
+ }
+ 
+ - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+@@ -198,10 +198,10 @@
+     NSString *subtitle = nil;
+     if (isDirectory) {
+         NSUInteger count = [NSFileManager.defaultManager contentsOfDirectoryAtPath:fullPath error:NULL].count;
+-        subtitle = [NSString stringWithFormat:@"%lu item%@", (unsigned long)count, (count == 1 ? @"" : @"s")];
++        subtitle = [NSString stringWithFormat:@"%lu 项%@", (unsigned long)count, (count == 1 ? @"" : @"")];
+     } else {
+         NSString *sizeString = [NSByteCountFormatter stringFromByteCount:attributes.fileSize countStyle:NSByteCountFormatterCountStyleFile];
+-        subtitle = [NSString stringWithFormat:@"%@ - %@", sizeString, attributes.fileModificationDate ?: @"Never modified"];
++        subtitle = [NSString stringWithFormat:@"%@ - %@", sizeString, attributes.fileModificationDate ?: @"从未修改"];
+     }
+ 
+     static NSString *textCellIdentifier = @"textCell";
+@@ -244,7 +244,7 @@
+     UIImage *image = cell.imageView.image;
+ 
+     if (!stillExists) {
+-        [FLEXAlert showAlert:@"File Not Found" message:@"The file at the specified path no longer exists." from:self];
++        [FLEXAlert showAlert:@"找不到文件" message:@"指定路径的文件已不存在。" from:self];
+         [self reloadDisplayedPaths];
+         return;
+     }
+@@ -257,7 +257,7 @@
+     } else {
+         NSData *fileData = [NSData dataWithContentsOfFile:fullPath];
+         if (!fileData.length) {
+-            [FLEXAlert showAlert:@"Empty File" message:@"No data returned from the file." from:self];
++            [FLEXAlert showAlert:@"空文件" message:@"文件未返回数据。" from:self];
+             return;
+         }
+ 
+@@ -340,10 +340,10 @@
+ }
+ 
+ - (BOOL)tableView:(UITableView *)tableView shouldShowMenuForRowAtIndexPath:(NSIndexPath *)indexPath {
+-    UIMenuItem *rename = [[UIMenuItem alloc] initWithTitle:@"Rename" action:@selector(fileBrowserRename:)];
++    UIMenuItem *rename = [[UIMenuItem alloc] initWithTitle:@"重命名" action:@selector(fileBrowserRename:)];
+-    UIMenuItem *delete = [[UIMenuItem alloc] initWithTitle:@"Delete" action:@selector(fileBrowserDelete:)];
++    UIMenuItem *delete = [[UIMenuItem alloc] initWithTitle:@"删除" action:@selector(fileBrowserDelete:)];
+-    UIMenuItem *copyPath = [[UIMenuItem alloc] initWithTitle:@"Copy Path" action:@selector(fileBrowserCopyPath:)];
++    UIMenuItem *copyPath = [[UIMenuItem alloc] initWithTitle:@"复制路径" action:@selector(fileBrowserCopyPath:)];
+-    UIMenuItem *share = [[UIMenuItem alloc] initWithTitle:@"Share" action:@selector(fileBrowserShare:)];
++    UIMenuItem *share = [[UIMenuItem alloc] initWithTitle:@"分享" action:@selector(fileBrowserShare:)];
+ 
+     UIMenuController.sharedMenuController.menuItems = @[rename, delete, copyPath, share];
+ 
+@@ -370,28 +370,28 @@
+     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil
+         actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+             UITableViewCell * const cell = [tableView cellForRowAtIndexPath:indexPath];
+-            UIAction *rename = [UIAction actionWithTitle:@"Rename" image:nil identifier:@"Rename"
++            UIAction *rename = [UIAction actionWithTitle:@"重命名" image:nil identifier:@"Rename"
+                 handler:^(UIAction *action) { strongify(self)
+                     [self fileBrowserRename:cell];
+                 }
+             ];
+-            UIAction *delete = [UIAction actionWithTitle:@"Delete" image:nil identifier:@"Delete"
++            UIAction *delete = [UIAction actionWithTitle:@"删除" image:nil identifier:@"Delete"
+                 handler:^(UIAction *action) { strongify(self)
+                     [self fileBrowserDelete:cell];
+                 }
+             ];
+-            UIAction *copyPath = [UIAction actionWithTitle:@"Copy Path" image:nil identifier:@"Copy Path"
++            UIAction *copyPath = [UIAction actionWithTitle:@"复制路径" image:nil identifier:@"Copy Path"
+                 handler:^(UIAction *action) { strongify(self)
+                     [self fileBrowserCopyPath:cell];
+                 }
+             ];
+-            UIAction *share = [UIAction actionWithTitle:@"Share" image:nil identifier:@"Share"
++            UIAction *share = [UIAction actionWithTitle:@"分享" image:nil identifier:@"Share"
+                 handler:^(UIAction *action) { strongify(self)
+                     [self fileBrowserShare:cell];
+                 }
+             ];
+             
+-            return [UIMenu menuWithTitle:@"Manage File" image:nil
++            return [UIMenu menuWithTitle:@"文件管理" image:nil
+                 identifier:@"Manage File"
+                 options:UIMenuOptionsDisplayInline
+                 children:@[rename, delete, copyPath, share]
+@@ -415,21 +415,21 @@
+     BOOL stillExists = [NSFileManager.defaultManager fileExistsAtPath:self.path isDirectory:NULL];
+     if (stillExists) {
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title([NSString stringWithFormat:@"Rename %@?", fullPath.lastPathComponent]);
++            make.title([NSString stringWithFormat:@"重命名 %@？", fullPath.lastPathComponent]);
+             make.configuredTextField(^(UITextField *textField) {
+-                textField.placeholder = @"New file name";
++                textField.placeholder = @"新文件名";
+                 textField.text = fullPath.lastPathComponent;
+             });
+-            make.button(@"Rename").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"重命名").handler(^(NSArray<NSString *> *strings) {
+                 NSString *newFileName = strings.firstObject;
+                 NSString *newPath = [fullPath.stringByDeletingLastPathComponent stringByAppendingPathComponent:newFileName];
+                 [NSFileManager.defaultManager moveItemAtPath:fullPath toPath:newPath error:NULL];
+                 [self reloadDisplayedPaths];
+             });
+-            make.button(@"Cancel").cancelStyle();
++            make.button(@"取消").cancelStyle();
+         } showFrom:self];
+     } else {
+-        [FLEXAlert showAlert:@"File Removed" message:@"The file at the specified path no longer exists." from:self];
++        [FLEXAlert showAlert:@"文件已移除" message:@"指定路径的文件已不存在。" from:self];
+     }
+ }
+ 
+@@ -441,19 +441,19 @@
+     BOOL stillExists = [NSFileManager.defaultManager fileExistsAtPath:fullPath isDirectory:&isDirectory];
+     if (stillExists) {
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title(@"Confirm Deletion");
++            make.title(@"确认删除");
+             make.message([NSString stringWithFormat:
+-                @"The %@ '%@' will be deleted. This operation cannot be undone",
++                @"将删除%@“%@”。此操作无法撤销。",
+-                (isDirectory ? @"directory" : @"file"), fullPath.lastPathComponent
++                (isDirectory ? @"目录" : @"文件"), fullPath.lastPathComponent
+             ]);
+-            make.button(@"Delete").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++            make.button(@"删除").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+                 [NSFileManager.defaultManager removeItemAtPath:fullPath error:NULL];
+                 [self reloadDisplayedPaths];
+             });
+-            make.button(@"Cancel").cancelStyle();
++            make.button(@"取消").cancelStyle();
+         } showFrom:self];
+     } else {
+-        [FLEXAlert showAlert:@"File Removed" message:@"The file at the specified path no longer exists." from:self];
++        [FLEXAlert showAlert:@"文件已移除" message:@"指定路径的文件已不存在。" from:self];
+     }
+ }
+ 
+diff --git a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
+--- a/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
++++ b/Classes/GlobalStateExplorers/Globals/FLEXGlobalsViewController.m
+@@ -41,13 +41,13 @@
+ + (NSString *)globalsTitleForSection:(FLEXGlobalsSectionKind)section {
+     switch (section) {
+         case FLEXGlobalsSectionCustom:
+-            return @"Custom Additions";
++            return @"自定义工具";
+         case FLEXGlobalsSectionProcessAndEvents:
+-            return @"Process and Events";
++            return @"进程与事件";
+         case FLEXGlobalsSectionAppShortcuts:
+-            return @"App Shortcuts";
++            return @"应用快捷入口";
+         case FLEXGlobalsSectionMisc:
+-            return @"Miscellaneous";
++            return @"其他";
+ 
+         default:
+             @throw NSInternalInconsistencyException;
+@@ -170,7 +170,7 @@
+     self.title = @"💪  FLEX";
+     self.showsSearchBar = YES;
+     self.searchBarDebounceInterval = kFLEXDebounceInstant;
+-    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"Back"];
++    self.navigationItem.backBarButtonItem = [UIBarButtonItem flex_backItemWithTitle:@"返回"];
+     
+     _manuallyDeselectOnAppear = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 10;
+ }
+diff --git a/Classes/GlobalStateExplorers/Keychain/FLEXKeychainViewController.m b/Classes/GlobalStateExplorers/Keychain/FLEXKeychainViewController.m
+--- a/Classes/GlobalStateExplorers/Keychain/FLEXKeychainViewController.m
++++ b/Classes/GlobalStateExplorers/Keychain/FLEXKeychainViewController.m
+@@ -117,7 +117,7 @@
+ 
+     if (!success) {
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title(@"Error Deleting Item");
++            make.title(@"删除项目失败");
+             make.message(error.localizedDescription);
+         } showFrom:self];
+     }
+@@ -128,48 +128,48 @@
+ 
+ - (void)trashPressed:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+-        make.title(@"Clear Keychain");
++        make.title(@"清空钥匙串");
+-        make.message(@"This will remove all keychain items for this app.\n");
++        make.message(@"这将移除此应用的全部钥匙串项目。\n");
+-        make.message(@"This action cannot be undone. Are you sure?");
++        make.message(@"此操作无法撤销，确定继续？");
+-        make.button(@"Yes, clear the keychain").destructiveStyle().handler(^(NSArray *strings) {
++        make.button(@"确认清空钥匙串").destructiveStyle().handler(^(NSArray *strings) {
+             [self confirmClearKeychain];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+ - (void)confirmClearKeychain {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"ARE YOU SURE?");
++        make.title(@"再次确认");
+-        make.message(@"This action CANNOT BE UNDONE.\nAre you sure you want to continue?\n");
++        make.message(@"此操作无法撤销。\n确定继续？\n");
+-        make.message(@"If you're sure, scroll to confirm.");
++        make.message(@"如确定继续，请滚动至确认操作。");
+-        make.button(@"Yes, clear the keychain").destructiveStyle().handler(^(NSArray *strings) {
++        make.button(@"确认清空钥匙串").destructiveStyle().handler(^(NSArray *strings) {
+             for (id account in self.section.list) {
+                 [self deleteItem:account];
+             }
+ 
+             [self reloadData];
+         });
+-        make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel");
++        make.button(@"取消"); make.button(@"取消"); make.button(@"取消"); make.button(@"取消");
+-        make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel");
++        make.button(@"取消"); make.button(@"取消"); make.button(@"取消"); make.button(@"取消");
+-        make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel");
++        make.button(@"取消"); make.button(@"取消"); make.button(@"取消"); make.button(@"取消");
+-        make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel"); make.button(@"Cancel");
++        make.button(@"取消"); make.button(@"取消"); make.button(@"取消"); make.button(@"取消");
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+ 
+ - (void)addPressed {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Add Keychain Item");
++        make.title(@"新增钥匙串项目");
+-        make.textField(@"Service name, i.e. Instagram");
++        make.textField(@"服务名称");
+         make.textField(@"Account");
+         make.textField(@"Password");
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+-        make.button(@"Save").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"保存").handler(^(NSArray<NSString *> *strings) {
+             // Display errors
+             NSError *error = nil;
+             if (![FLEXKeychain setPassword:strings[2] forService:strings[0] account:strings[1] error:&error]) {
+-                [FLEXAlert showAlert:@"Error" message:error.localizedDescription from:self];
++                [FLEXAlert showAlert:@"错误" message:error.localizedDescription from:self];
+             }
+ 
+             [self reloadData];
+@@ -181,7 +181,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"🔑  Keychain";
++    return @"🔑  钥匙串";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+@@ -230,21 +230,21 @@
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+         make.title(query.service);
+-        make.message(@"Service: ").message(query.service);
++        make.message(@"服务：").message(query.service);
+-        make.message(@"\nAccount: ").message(query.account);
++        make.message(@"\n账户：").message(query.account);
+-        make.message(@"\nPassword: ").message(query.password);
++        make.message(@"\n密码：").message(query.password);
+-        make.message(@"\nGroup: ").message(query.accessGroup);
++        make.message(@"\n分组：").message(query.accessGroup);
+ 
+-        make.button(@"Copy Service").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制服务名称").handler(^(NSArray<NSString *> *strings) {
+             [UIPasteboard.generalPasteboard flex_copy:query.service];
+         });
+-        make.button(@"Copy Account").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制账户").handler(^(NSArray<NSString *> *strings) {
+             [UIPasteboard.generalPasteboard flex_copy:query.account];
+         });
+-        make.button(@"Copy Password").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制密码").handler(^(NSArray<NSString *> *strings) {
+             [UIPasteboard.generalPasteboard flex_copy:query.password];
+         });
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+         
+     } showFrom:self];
+ 
+diff --git a/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeController.m b/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeController.m
+--- a/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeController.m
++++ b/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeController.m
+@@ -78,7 +78,7 @@
+ + (NSString *)shortBundleNameForClass:(NSString *)name {
+     const char *imageName = class_getImageName(NSClassFromString(name));
+     if (!imageName) {
+-        return @"(unspecified)";
++        return @"（未指定）";
+     }
+     
+     return [FLEXRuntimeClient.runtime shortNameForImageName:@(imageName)];
+diff --git a/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeExporter.m b/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeExporter.m
+--- a/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeExporter.m
++++ b/Classes/GlobalStateExplorers/RuntimeBrowser/DataSources/FLEXRuntimeExporter.m
+@@ -373,7 +373,7 @@
+ }
+ 
+ - (void)loadMetadata:(void(^)(NSString *status))progress {
+-    progress(@"Loading metadata…");
++    progress(@"正在加载元数据…");
+     
+     FLEXRuntimeClient *runtime = FLEXRuntimeClient.runtime;
+     
+@@ -436,7 +436,7 @@
+ }
+ 
+ - (BOOL)addImages:(void(^)(NSString *status))progress {
+-    progress(@"Adding loaded images…");
++    progress(@"正在添加已加载映像…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSArray *shortNames = self.loadedShortBundleNames;
+@@ -480,7 +480,7 @@
+ }
+ 
+ - (BOOL)addProtocols:(void(^)(NSString *status))progress {
+-    progress([NSString stringWithFormat:@"Adding %@ protocols…", @(self.protocols.count)]);
++    progress([NSString stringWithFormat:@"正在添加 %@ 个协议…", @(self.protocols.count)]);
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *imageIDs = self.bundlePathsToIDs;
+@@ -552,7 +552,7 @@
+ }
+ 
+ - (BOOL)addProtocolConformances:(void(^)(NSString *status))progress {
+-    progress(@"Adding protocol-to-protocol conformances…");
++    progress(@"正在添加协议遵循关系…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *protocolIDs = self.protocolsToIDs;
+@@ -576,7 +576,7 @@
+ }
+ 
+ - (BOOL)addClasses:(void(^)(NSString *status))progress {
+-    progress([NSString stringWithFormat:@"Adding %@ classes…", @(self.classes.count)]);
++    progress([NSString stringWithFormat:@"正在添加 %@ 个类…", @(self.classes.count)]);
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *imageIDs = self.bundlePathsToIDs;
+@@ -604,7 +604,7 @@
+ }
+ 
+ - (BOOL)setSuperclasses:(void(^)(NSString *status))progress {
+-    progress(@"Setting superclasses…");
++    progress(@"正在设置父类…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     
+@@ -638,7 +638,7 @@
+ }
+ 
+ - (BOOL)addClassConformances:(void(^)(NSString *status))progress {
+-    progress(@"Adding class-to-protocol conformances…");
++    progress(@"正在添加类与协议的遵循关系…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *protocolIDs = self.protocolsToIDs;
+@@ -663,7 +663,7 @@
+ }
+ 
+ - (BOOL)addIvars:(void(^)(NSString *status))progress {
+-    progress(@"Adding ivars…");
++    progress(@"正在添加实例变量…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *imageIDs = self.bundlePathsToIDs;
+@@ -696,7 +696,7 @@
+ }
+ 
+ - (BOOL)addMethods:(void(^)(NSString *status))progress {
+-    progress(@"Adding methods…");
++    progress(@"正在添加方法…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *imageIDs = self.bundlePathsToIDs;
+@@ -745,7 +745,7 @@
+ }
+ 
+ - (BOOL)addProperties:(void(^)(NSString *status))progress {
+-    progress(@"Adding properties…");
++    progress(@"正在添加属性…");
+     
+     FLEXSQLiteDatabaseManager *database = self.db;
+     NSDictionary *imageIDs = self.bundlePathsToIDs;
+diff --git a/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXKeyPathSearchController.m b/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXKeyPathSearchController.m
+--- a/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXKeyPathSearchController.m
++++ b/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXKeyPathSearchController.m
+@@ -357,9 +357,9 @@
+     } else if (self.bundlesOrClasses) {
+         NSInteger count = self.bundlesOrClasses.count;
+         if (self.keyPath.classKey) {
+-            return FLEXPluralString(count, @"classes", @"class");
++            return FLEXPluralString(count, @"个类", @"个类");
+         } else {
+-            return FLEXPluralString(count, @"bundles", @"bundle");
++            return FLEXPluralString(count, @"个包", @"个包");
+         }
+     }
+ 
+diff --git a/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXObjcRuntimeViewController.m b/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXObjcRuntimeViewController.m
+--- a/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXObjcRuntimeViewController.m
++++ b/Classes/GlobalStateExplorers/RuntimeBrowser/FLEXObjcRuntimeViewController.m
+@@ -83,37 +83,37 @@
+ /// Prompt user for dlopen shortcuts to choose from
+ - (void)dlopenPressed:(id)sender {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Dynamically Open Library");
++        make.title(@"动态打开库");
+-        make.message(@"Invoke dlopen() with the given path. Choose an option below.");
++        make.message(@"请选择下方的库类型。");
+         
+-        make.button(@"System Framework").handler(^(NSArray<NSString *> *_) {
++        make.button(@"系统框架").handler(^(NSArray<NSString *> *_) {
+             [self dlopenWithFormat:@"/System/Library/Frameworks/%@.framework/%@"];
+         });
+-        make.button(@"System Private Framework").handler(^(NSArray<NSString *> *_) {
++        make.button(@"系统私有框架").handler(^(NSArray<NSString *> *_) {
+             [self dlopenWithFormat:@"/System/Library/PrivateFrameworks/%@.framework/%@"];
+         });
+-        make.button(@"Arbitrary Binary").handler(^(NSArray<NSString *> *_) {
++        make.button(@"其他二进制文件").handler(^(NSArray<NSString *> *_) {
+             [self dlopenWithFormat:nil];
+         });
+         
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+ 
+ /// Prompt user for input and dlopen
+ - (void)dlopenWithFormat:(NSString *)format {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Dynamically Open Library");
++        make.title(@"动态打开库");
+         if (format) {
+-            make.message(@"Pass in a framework name, such as CarKit or FrontBoard.");
++            make.message(@"请输入框架名称。");
+         } else {
+-            make.message(@"Pass in an absolute path to a binary.");
++            make.message(@"请输入文件路径。");
+         }
+         
+         make.textField(format ? @"ARKit" : @"/System/Library/Frameworks/ARKit.framework/ARKit");
+         
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+-        make.button(@"Open").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++        make.button(@"打开").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             NSString *path = strings[0];
+             
+             if (path.length < 2) {
+@@ -124,8 +124,8 @@
+             
+             if (!dlopen(path.UTF8String, RTLD_NOW)) {
+                 [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                    make.title(@"Error").message(@(dlerror()));
++                    make.title(@"错误").message(@(dlerror()));
+-                    make.button(@"Dismiss").cancelStyle();
++                    make.button(@"关闭").cancelStyle();
+                 }];
+             }
+         });
+@@ -134,8 +134,8 @@
+ 
+ - (void)dlopenInvalidPath {
+     [FLEXAlert makeAlert:^(FLEXAlert * _Nonnull make) {
+-        make.title(@"Path or Name Too Short");
++        make.title(@"路径或名称过短");
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -145,13 +145,13 @@
+ - (void)didSelectImagePath:(NSString *)path shortName:(NSString *)shortName {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+         make.title(shortName);
+-        make.message(@"No NSBundle associated with this path:\n\n");
++        make.message(@"此路径未关联 NSBundle：\n\n");
+         make.message(path);
+ 
+-        make.button(@"Copy Path").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制路径").handler(^(NSArray<NSString *> *strings) {
+             UIPasteboard.generalPasteboard.string = path;
+         });
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -171,7 +171,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"📚  Runtime Browser";
++    return @"📚  运行时浏览器";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+diff --git a/Classes/GlobalStateExplorers/SystemLog/FLEXSystemLogViewController.m b/Classes/GlobalStateExplorers/SystemLog/FLEXSystemLogViewController.m
+--- a/Classes/GlobalStateExplorers/SystemLog/FLEXSystemLogViewController.m
++++ b/Classes/GlobalStateExplorers/SystemLog/FLEXSystemLogViewController.m
+@@ -114,7 +114,7 @@
+     }
+ 
+     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+-    self.title = @"Waiting for Logs...";
++    self.title = @"正在等待日志…";
+ 
+     // Toolbar buttons //
+ 
+@@ -221,20 +221,20 @@
+     BOOL disableOSLog = defaults.flex_disableOSLog;
+     BOOL persistent = defaults.flex_cacheOSLogMessages;
+ 
+-    NSString *aslToggle = disableOSLog ? @"Enable os_log (default)" : @"Disable os_log";
++    NSString *aslToggle = disableOSLog ? @"启用 os_log（默认）" : @"关闭 os_log";
+-    NSString *persistence = persistent ? @"Disable persistent logging" : @"Enable persistent logging";
++    NSString *persistence = persistent ? @"关闭持久化日志" : @"启用持久化日志";
+ 
+-    NSString *title = @"System Log Settings";
++    NSString *title = @"系统日志设置";
+-    NSString *body = @"In iOS 10 and up, ASL has been replaced by os_log. "
++    NSString *body = @"自 iOS 10 起，ASL 已被 os_log 取代。"
+-    "The os_log API is much more limited. Below, you can opt-into the old behavior "
++    "os_log API 的限制更多。FLEX 可选择旧版日志行为，"
+-    "if you want cleaner, more reliable logs within FLEX, but this will break "
++    "但这可能影响依赖 os_log 的工具，"
+-    "anything that expects os_log to be working, such as Console.app. "
++    "例如 macOS 控制台应用。"
+-    "This setting requires the app to restart to take effect. \n\n"
++    "此设置需重启应用后生效。\n\n"
+ 
+-    "To get as close to the old behavior as possible with os_log enabled, logs must "
++    "若在启用 os_log 时使用持久化日志，需要在启动时收集并储存日志。"
+-    "be collected manually at launch and stored. This setting has no effect "
++    "iOS 9 及以下系统或关闭 os_log 时，此设置无效。"
+-    "on iOS 9 and below, or if os_log is disabled. "
++    "请仅在需要时启用"
+-    "You should only enable persistent logging when you need it.";
++    "持久化日志。";
+ 
+     FLEXOSLogController *logController = (FLEXOSLogController *)self.logController;
+ 
+@@ -249,7 +249,7 @@
+             logController.persistent = !persistent;
+             [logController.messages addObjectsFromArray:self.logMessages.list];
+         });
+-        make.button(@"Dismiss").cancelStyle();
++        make.button(@"关闭").cancelStyle();
+     } showFrom:self];
+ }
+ 
+@@ -257,7 +257,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"⚠️  System Log";
++    return @"⚠️  系统日志";
+ }
+ 
+ + (UIViewController *)globalsEntryViewController:(FLEXGlobalsRow)row {
+@@ -296,7 +296,7 @@
+     weakify(self)
+     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil
+         actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+-            UIAction *copy = [UIAction actionWithTitle:@"Copy"
++            UIAction *copy = [UIAction actionWithTitle:@"复制"
+                                                  image:nil
+                                             identifier:@"Copy"
+                                                handler:^(UIAction *action) { strongify(self)
+diff --git a/Classes/Manager/FLEXManager+Extensibility.m b/Classes/Manager/FLEXManager+Extensibility.m
+--- a/Classes/Manager/FLEXManager+Extensibility.m
++++ b/Classes/Manager/FLEXManager+Extensibility.m
+@@ -132,49 +132,49 @@
+ - (void)registerDefaultSimulatorShortcuts {
+     [self registerDefaultSimulatorShortcutWithKey:@"f" modifiers:0 action:^{
+         [self toggleExplorer];
+-    } description:@"Toggle FLEX toolbar"];
++    } description:@"显示或隐藏 FLEX 工具栏"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"g" modifiers:0 action:^{
+         [self showExplorerIfNeeded];
+         [self.explorerViewController toggleMenuTool];
+-    } description:@"Toggle FLEX globals menu"];
++    } description:@"显示或隐藏 FLEX 主菜单"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"v" modifiers:0 action:^{
+         [self showExplorerIfNeeded];
+         [self.explorerViewController toggleViewsTool];
+-    } description:@"Toggle view hierarchy menu"];
++    } description:@"切换视图层级菜单"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"s" modifiers:0 action:^{
+         [self showExplorerIfNeeded];
+         [self.explorerViewController toggleSelectTool];
+-    } description:@"Toggle select tool"];
++    } description:@"切换点选工具"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"m" modifiers:0 action:^{
+         [self showExplorerIfNeeded];
+         [self.explorerViewController toggleMoveTool];
+-    } description:@"Toggle move tool"];
++    } description:@"切换移动工具"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"n" modifiers:0 action:^{
+         [self toggleTopViewControllerOfClass:[FLEXNetworkMITMViewController class]];
+-    } description:@"Toggle network history view"];
++    } description:@"切换网络记录页面"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:UIKeyInputDownArrow modifiers:0 action:^{
+         if (self.isHidden || ![self.explorerViewController handleDownArrowKeyPressed]) {
+             [self tryScrollDown];
+         }
+-    } description:@"Cycle view selection\n\t\tMove view down\n\t\tScroll down"];
++    } description:@"循环点选视图\n\t\t向下移动视图\n\t\t向下滚动"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:UIKeyInputUpArrow modifiers:0 action:^{
+         if (self.isHidden || ![self.explorerViewController handleUpArrowKeyPressed]) {
+             [self tryScrollUp];
+         }
+-    } description:@"Cycle view selection\n\t\tMove view up\n\t\tScroll up"];
++    } description:@"循环点选视图\n\t\t向上移动视图\n\t\t向上滚动"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:UIKeyInputRightArrow modifiers:0 action:^{
+         if (!self.isHidden) {
+             [self.explorerViewController handleRightArrowKeyPressed];
+         }
+-    } description:@"Move selected view right"];
++    } description:@"向右移动选中视图"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:UIKeyInputLeftArrow modifiers:0 action:^{
+         if (self.isHidden) {
+@@ -182,19 +182,19 @@
+         } else {
+             [self.explorerViewController handleLeftArrowKeyPressed];
+         }
+-    } description:@"Move selected view left"];
++    } description:@"向左移动选中视图"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"?" modifiers:0 action:^{
+         [self toggleTopViewControllerOfClass:[FLEXKeyboardHelpViewController class]];
+-    } description:@"Toggle (this) help menu"];
++    } description:@"切换帮助菜单"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:UIKeyInputEscape modifiers:0 action:^{
+         [[self.topViewController presentingViewController] dismissViewControllerAnimated:YES completion:nil];
+-    } description:@"End editing text\n\t\tDismiss top view controller"];
++    } description:@"结束文本编辑\n\t\t关闭最上层视图控制器"];
+ 
+     [self registerDefaultSimulatorShortcutWithKey:@"o" modifiers:UIKeyModifierCommand|UIKeyModifierShift action:^{
+         [self toggleTopViewControllerOfClass:[FLEXFileBrowserController class]];
+-    } description:@"Toggle file browser menu"];
++    } description:@"切换文件浏览菜单"];
+ }
+ 
+ + (void)load {
+diff --git a/Classes/Network/FLEXFirebaseTransaction.mm b/Classes/Network/FLEXFirebaseTransaction.mm
+--- a/Classes/Network/FLEXFirebaseTransaction.mm
++++ b/Classes/Network/FLEXFirebaseTransaction.mm
+@@ -28,19 +28,19 @@
+ static NSString *FLEXStringFromFIRRequestType(FLEXFIRRequestType type) {
+     switch (type) {
+         case FLEXFIRRequestTypeNotFirebase:
+-            return @"not firebase";
++            return @"非 Firebase";
+         case FLEXFIRRequestTypeFetchQuery:
+-            return @"query fetch";
++            return @"查询获取";
+         case FLEXFIRRequestTypeFetchDocument:
+-            return @"document fetch";
++            return @"文档获取";
+         case FLEXFIRRequestTypeSetData:
+-            return @"set data";
++            return @"设置数据";
+         case FLEXFIRRequestTypeUpdateData:
+-            return @"update data";
++            return @"更新数据";
+         case FLEXFIRRequestTypeAddDocument:
+-            return @"create";
++            return @"创建";
+         case FLEXFIRRequestTypeDeleteDocument:
+-            return @"delete";
++            return @"删除";
+     }
+ 
+     return nil;
+@@ -234,7 +234,7 @@
+         }
+ 
+         [detailComponents addObject:self.direction == FLEXFIRTransactionDirectionPush ?
+-            @"Push ↑" : @"Pull ↓"
++            @"推送 ↑" : @"拉取 ↓"
+         ];
+ 
+         if (self.direction == FLEXFIRTransactionDirectionPush) {
+@@ -243,7 +243,7 @@
+ 
+         if (self.state == FLEXNetworkTransactionStateFinished || self.state == FLEXNetworkTransactionStateFailed) {
+             if (self.direction == FLEXFIRTransactionDirectionPull) {
+-                NSString *docCount = [NSString stringWithFormat:@"%@ document(s)", @(self.documents.count)];
++                NSString *docCount = [NSString stringWithFormat:@"%@ 个文档", @(self.documents.count)];
+                 [detailComponents addObjectsFromArray:@[docCount]];
+             }
+         } else {
+diff --git a/Classes/Network/FLEXHTTPTransactionDetailController.m b/Classes/Network/FLEXHTTPTransactionDetailController.m
+--- a/Classes/Network/FLEXHTTPTransactionDetailController.m
++++ b/Classes/Network/FLEXHTTPTransactionDetailController.m
+@@ -70,7 +70,7 @@
+     self.toolbarItems = @[
+         UIBarButtonItem.flex_flexibleSpace,
+         [UIBarButtonItem
+-            flex_itemWithTitle:@"Copy curl"
++            flex_itemWithTitle:@"复制 curl"
+             target:self
+             action:@selector(copyButtonPressed:)
+         ]
+@@ -223,7 +223,7 @@
+         previewProvider:nil
+         actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+             UIAction *copy = [UIAction
+-                actionWithTitle:@"Copy"
++                actionWithTitle:@"复制"
+                 image:nil
+                 identifier:nil
+                 handler:^(__kindof UIAction *action) {
+@@ -263,7 +263,7 @@
+     NSMutableArray<FLEXNetworkDetailRow *> *rows = [NSMutableArray new];
+ 
+     FLEXNetworkDetailRow *requestURLRow = [FLEXNetworkDetailRow new];
+-    requestURLRow.title = @"Request URL";
++    requestURLRow.title = @"请求 URL";
+     NSURL *url = transaction.request.URL;
+     requestURLRow.detailText = url.absoluteString;
+     requestURLRow.selectionFuture = ^{
+@@ -274,40 +274,40 @@
+     [rows addObject:requestURLRow];
+ 
+     FLEXNetworkDetailRow *requestMethodRow = [FLEXNetworkDetailRow new];
+-    requestMethodRow.title = @"Request Method";
++    requestMethodRow.title = @"请求方法";
+     requestMethodRow.detailText = transaction.request.HTTPMethod;
+     [rows addObject:requestMethodRow];
+ 
+     if (transaction.cachedRequestBody.length > 0) {
+         FLEXNetworkDetailRow *postBodySizeRow = [FLEXNetworkDetailRow new];
+-        postBodySizeRow.title = @"Request Body Size";
++        postBodySizeRow.title = @"请求体大小";
+         postBodySizeRow.detailText = [NSByteCountFormatter stringFromByteCount:transaction.cachedRequestBody.length countStyle:NSByteCountFormatterCountStyleBinary];
+         [rows addObject:postBodySizeRow];
+ 
+         FLEXNetworkDetailRow *postBodyRow = [FLEXNetworkDetailRow new];
+-        postBodyRow.title = @"Request Body";
++        postBodyRow.title = @"请求体";
+-        postBodyRow.detailText = @"tap to view";
++        postBodyRow.detailText = @"轻点查看";
+         postBodyRow.selectionFuture = ^UIViewController * () {
+             // Show the body if we can
+             NSString *contentType = [transaction.request valueForHTTPHeaderField:@"Content-Type"];
+             NSData *body = [self postBodyDataForTransaction:transaction];
+             UIViewController *detailViewController = [self detailViewControllerForMIMEType:contentType data:body];
+             if (detailViewController) {
+-                detailViewController.title = @"Request Body";
++                detailViewController.title = @"请求体";
+                 return detailViewController;
+             }
+ 
+             // We can't show the body, alert user
+             return [FLEXAlert makeAlert:^(FLEXAlert *make) {
+                 if (!body) {
+-                    make.title(@"Empty HTTP Body");
++                    make.title(@"HTTP 请求体为空");
+                 } else {
+-                    make.title(@"Cannot View HTTP Body Data");
++                    make.title(@"无法查看 HTTP 请求体");
+-                    make.message(@"FLEX does not have a viewer for request body data with MIME type: ");
++                    make.message(@"FLEX 暂不支持查看此 MIME 类型的请求体：");
+                 }
+                 
+                 make.message(contentType);
+-                make.button(@"Dismiss").cancelStyle();
++                make.button(@"关闭").cancelStyle();
+             }];
+         };
+ 
+@@ -317,23 +317,23 @@
+     NSString *statusCodeString = [FLEXUtility statusCodeStringFromURLResponse:transaction.response];
+     if (statusCodeString.length > 0) {
+         FLEXNetworkDetailRow *statusCodeRow = [FLEXNetworkDetailRow new];
+-        statusCodeRow.title = @"Status Code";
++        statusCodeRow.title = @"状态码";
+         statusCodeRow.detailText = statusCodeString;
+         [rows addObject:statusCodeRow];
+     }
+ 
+     if (transaction.error) {
+         FLEXNetworkDetailRow *errorRow = [FLEXNetworkDetailRow new];
+-        errorRow.title = @"Error";
++        errorRow.title = @"错误";
+         errorRow.detailText = transaction.error.localizedDescription;
+         [rows addObject:errorRow];
+     }
+ 
+     FLEXNetworkDetailRow *responseBodyRow = [FLEXNetworkDetailRow new];
+-    responseBodyRow.title = @"Response Body";
++    responseBodyRow.title = @"响应体";
+     NSData *responseData = [FLEXNetworkRecorder.defaultRecorder cachedResponseBodyForTransaction:transaction];
+     if (responseData.length > 0) {
+-        responseBodyRow.detailText = @"tap to view";
++        responseBodyRow.detailText = @"轻点查看";
+ 
+         // Avoid a long lived strong reference to the response data in case we need to purge it from the cache.
+         weakify(responseData)
+@@ -344,71 +344,71 @@
+             if (responseData) {
+                 UIViewController *bodyDetails = [self detailViewControllerForMIMEType:contentType data:responseData];
+                 if (bodyDetails) {
+-                    bodyDetails.title = @"Response";
++                    bodyDetails.title = @"响应";
+                     return bodyDetails;
+                 }
+             }
+ 
+             // We can't show the response, alert user
+             return [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                make.title(@"Unable to View Response");
++                make.title(@"无法查看响应");
+                 if (responseData) {
+-                    make.message(@"No viewer content type: ").message(contentType);
++                    make.message(@"不支持查看的内容类型：").message(contentType);
+                 } else {
+-                    make.message(@"The response has been purged from the cache");
++                    make.message(@"此响应已从缓存移除");
+                 }
+-                make.button(@"OK").cancelStyle();
++                make.button(@"确定").cancelStyle();
+             }];
+         };
+     } else {
+         BOOL emptyResponse = transaction.receivedDataLength == 0;
+-        responseBodyRow.detailText = emptyResponse ? @"empty" : @"not in cache";
++        responseBodyRow.detailText = emptyResponse ? @"空" : @"未缓存";
+     }
+ 
+     [rows addObject:responseBodyRow];
+ 
+     FLEXNetworkDetailRow *responseSizeRow = [FLEXNetworkDetailRow new];
+-    responseSizeRow.title = @"Response Size";
++    responseSizeRow.title = @"响应大小";
+     responseSizeRow.detailText = [NSByteCountFormatter stringFromByteCount:transaction.receivedDataLength countStyle:NSByteCountFormatterCountStyleBinary];
+     [rows addObject:responseSizeRow];
+ 
+     FLEXNetworkDetailRow *mimeTypeRow = [FLEXNetworkDetailRow new];
+-    mimeTypeRow.title = @"MIME Type";
++    mimeTypeRow.title = @"MIME 类型";
+     mimeTypeRow.detailText = transaction.response.MIMEType;
+     [rows addObject:mimeTypeRow];
+ 
+     FLEXNetworkDetailRow *mechanismRow = [FLEXNetworkDetailRow new];
+-    mechanismRow.title = @"Mechanism";
++    mechanismRow.title = @"机制";
+     mechanismRow.detailText = transaction.requestMechanism;
+     [rows addObject:mechanismRow];
+ 
+     FLEXNetworkDetailRow *localStartTimeRow = [FLEXNetworkDetailRow new];
+-    localStartTimeRow.title = [NSString stringWithFormat:@"Start Time (%@)", [NSTimeZone.localTimeZone abbreviationForDate:transaction.startTime]];
++    localStartTimeRow.title = [NSString stringWithFormat:@"开始时间（%@）", [NSTimeZone.localTimeZone abbreviationForDate:transaction.startTime]];
+     localStartTimeRow.detailText = [NSDateFormatter flex_stringFrom:transaction.startTime format:FLEXDateFormatVerbose];
+     [rows addObject:localStartTimeRow];
+ 
+     FLEXNetworkDetailRow *utcStartTimeRow = [FLEXNetworkDetailRow new];
+-    utcStartTimeRow.title = @"Start Time (UTC)";
++    utcStartTimeRow.title = @"开始时间（UTC）";
+     utcStartTimeRow.detailText = [NSDateFormatter flex_stringFrom:transaction.startTime format:FLEXDateFormatVerbose];
+     [rows addObject:utcStartTimeRow];
+ 
+     FLEXNetworkDetailRow *unixStartTime = [FLEXNetworkDetailRow new];
+-    unixStartTime.title = @"Unix Start Time";
++    unixStartTime.title = @"Unix 开始时间";
+     unixStartTime.detailText = [NSString stringWithFormat:@"%f", [transaction.startTime timeIntervalSince1970]];
+     [rows addObject:unixStartTime];
+ 
+     FLEXNetworkDetailRow *durationRow = [FLEXNetworkDetailRow new];
+-    durationRow.title = @"Total Duration";
++    durationRow.title = @"总耗时";
+     durationRow.detailText = [FLEXUtility stringFromRequestDuration:transaction.duration];
+     [rows addObject:durationRow];
+ 
+     FLEXNetworkDetailRow *latencyRow = [FLEXNetworkDetailRow new];
+-    latencyRow.title = @"Latency";
++    latencyRow.title = @"延迟";
+     latencyRow.detailText = [FLEXUtility stringFromRequestDuration:transaction.latency];
+     [rows addObject:latencyRow];
+ 
+     FLEXNetworkDetailSection *generalSection = [FLEXNetworkDetailSection new];
+-    generalSection.title = @"General";
++    generalSection.title = @"通用";
+     generalSection.rows = rows;
+ 
+     return generalSection;
+@@ -416,7 +416,7 @@
+ 
+ + (FLEXNetworkDetailSection *)requestHeadersSectionForTransaction:(FLEXHTTPTransaction *)transaction {
+     FLEXNetworkDetailSection *requestHeadersSection = [FLEXNetworkDetailSection new];
+-    requestHeadersSection.title = @"Request Headers";
++    requestHeadersSection.title = @"请求头";
+     requestHeadersSection.rows = [self networkDetailRowsFromDictionary:transaction.request.allHTTPHeaderFields];
+ 
+     return requestHeadersSection;
+@@ -424,7 +424,7 @@
+ 
+ + (FLEXNetworkDetailSection *)postBodySectionForTransaction:(FLEXHTTPTransaction *)transaction {
+     FLEXNetworkDetailSection *postBodySection = [FLEXNetworkDetailSection new];
+-    postBodySection.title = @"Request Body Parameters";
++    postBodySection.title = @"请求体参数";
+     if (transaction.cachedRequestBody.length > 0) {
+         NSString *contentType = [transaction.request valueForHTTPHeaderField:@"Content-Type"];
+         if ([contentType hasPrefix:@"application/x-www-form-urlencoded"]) {
+@@ -439,7 +439,7 @@
+ + (FLEXNetworkDetailSection *)queryParametersSectionForTransaction:(FLEXHTTPTransaction *)transaction {
+     NSArray<NSURLQueryItem *> *queries = [FLEXUtility itemsFromQueryString:transaction.request.URL.query];
+     FLEXNetworkDetailSection *querySection = [FLEXNetworkDetailSection new];
+-    querySection.title = @"Query Parameters";
++    querySection.title = @"查询参数";
+     querySection.rows = [self networkDetailRowsFromQueryItems:queries];
+ 
+     return querySection;
+@@ -447,7 +447,7 @@
+ 
+ + (FLEXNetworkDetailSection *)responseHeadersSectionForTransaction:(FLEXHTTPTransaction *)transaction {
+     FLEXNetworkDetailSection *responseHeadersSection = [FLEXNetworkDetailSection new];
+-    responseHeadersSection.title = @"Response Headers";
++    responseHeadersSection.title = @"响应头";
+     if ([transaction.response isKindOfClass:[NSHTTPURLResponse class]]) {
+         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)transaction.response;
+         responseHeadersSection.rows = [self networkDetailRowsFromDictionary:httpResponse.allHeaderFields];
+diff --git a/Classes/Network/FLEXNetworkMITMViewController.m b/Classes/Network/FLEXNetworkMITMViewController.m
+--- a/Classes/Network/FLEXNetworkMITMViewController.m
++++ b/Classes/Network/FLEXNetworkMITMViewController.m
+@@ -152,7 +152,7 @@
+     settings.navigationItem.rightBarButtonItem = FLEXBarButtonItemSystem(
+         Done, self, @selector(settingsViewControllerDoneTapped:)
+     );
+-    settings.title = @"Network Debugging Settings";
++    settings.title = @"网络调试设置";
+     
+     // This is not a FLEXNavigationController because it is not intended as a new tab
+     UIViewController *nav = [[UINavigationController alloc] initWithRootViewController:settings];
+@@ -163,15 +163,15 @@
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+         BOOL clearAll = !self.dataSource.isFiltered;
+         if (!clearAll) {
+-            make.title(@"Clear Filtered Requests?");
++            make.title(@"清除已筛选的请求？");
+-            make.message(@"This will only remove the requests matching your search string on this screen.");
++            make.message(@"仅清除当前页面符合搜索条件的请求。");
+         } else {
+-            make.title(@"Clear All Recorded Requests?");
++            make.title(@"清除全部请求记录？");
+-            make.message(@"This cannot be undone.");
++            make.message(@"此操作无法撤销。");
+         }
+         
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+-        make.button(@"Clear").destructiveStyle().handler(^(NSArray *strings) {
++        make.button(@"清除").destructiveStyle().handler(^(NSArray *strings) {
+             if (clearAll) {
+                 [FLEXNetworkRecorder.defaultRecorder clearRecordedActivity];
+             } else {
+@@ -300,7 +300,7 @@
+     NSString *byteCountText = [NSByteCountFormatter
+         stringFromByteCount:bytesReceived countStyle:NSByteCountFormatterCountStyleBinary
+     ];
+-    NSString *requestsText = totalRequests == 1 ? @"Request" : @"Requests";
++    NSString *requestsText = totalRequests == 1 ? @"个请求" : @"个请求";
+     
+     // Exclude byte count from Firebase
+     if (self.mode == FLEXNetworkObserverModeFirebase) {
+@@ -309,7 +309,7 @@
+         ];
+     }
+     
+-    return [NSString stringWithFormat:@"%@ %@ (%@ received)",
++    return [NSString stringWithFormat:@"%@ %@（已接收 %@）",
+         @(totalRequests), requestsText, byteCountText
+     ];
+ }
+@@ -318,7 +318,7 @@
+ #pragma mark - FLEXGlobalsEntry
+ 
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row {
+-    return @"📡  Network History";
++    return @"📡  网络记录";
+ }
+ 
+ + (FLEXGlobalsEntryRowAction)globalsEntryRowAction:(FLEXGlobalsRow)row {
+@@ -329,16 +329,16 @@
+             ] animated:YES];
+         } else {
+             [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                make.title(@"Network Monitor Disabled");
++                make.title(@"网络监控未开启");
+-                make.message(@"You must enable network monitoring to proceed.");
++                make.message(@"需启用网络监控才能继续。");
+                 
+-                make.button(@"Turn On").preferred().handler(^(NSArray<NSString *> *strings) {
++                make.button(@"开启").preferred().handler(^(NSArray<NSString *> *strings) {
+                     FLEXNetworkObserver.enabled = YES;
+                     [host.navigationController pushViewController:[
+                         self globalsEntryViewController:row
+                     ] animated:YES];
+                 });
+-                make.button(@"Dismiss").cancelStyle();
++                make.button(@"关闭").cancelStyle();
+             } showFrom:host];
+         }
+     };
+@@ -554,7 +554,7 @@
+         previewProvider:nil
+         actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+             UIAction *copy = [UIAction
+-                actionWithTitle:@"Copy URL"
++                actionWithTitle:@"复制 URL"
+                 image:nil
+                 identifier:nil
+                 handler:^(__kindof UIAction *action) {
+@@ -566,7 +566,7 @@
+             if (self.mode == FLEXNetworkObserverModeREST) {
+                 NSURLRequest *request = [self HTTPTransactionAtIndexPath:indexPath].request;
+                 UIAction *denylist = [UIAction
+-                    actionWithTitle:[NSString stringWithFormat:@"Exclude '%@'", request.URL.host]
++                    actionWithTitle:[NSString stringWithFormat:@"排除“%@”", request.URL.host]
+                     image:nil
+                     identifier:nil
+                     handler:^(__kindof UIAction *action) {
+diff --git a/Classes/Network/FLEXNetworkSettingsController.m b/Classes/Network/FLEXNetworkSettingsController.m
+--- a/Classes/Network/FLEXNetworkSettingsController.m
++++ b/Classes/Network/FLEXNetworkSettingsController.m
+@@ -81,7 +81,7 @@
+ - (NSString *)cacheLimitCellTitle {
+     NSInteger cacheLimit = self.cacheLimitValue;
+     NSInteger limitInMB = round(cacheLimit / (1024 * 1024));
+-    return [NSString stringWithFormat:@"Cache Limit (%@ MB)", @(limitInMB)];
++    return [NSString stringWithFormat:@"缓存上限（%@ MB）", @(limitInMB)];
+ }
+ 
+ 
+@@ -120,18 +120,18 @@
+ 
+ - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+     switch (section) {
+-        case 0: return @"General";
++        case 0: return @"通用";
+-        case 1: return @"Host Denylist";
++        case 1: return @"主机排除列表";
+         default: return nil;
+     }
+ }
+ 
+ - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+     if (section == 0) {
+-        return @"By default, JSON is rendered in a webview. Turn on "
++        return @"默认在网页视图中显示 JSON。开启"
+-        "\"View JSON as a dictionary/array\" to convert JSON payloads "
++        "“以字典／数组查看 JSON”后，会将 JSON 数据转换为对象，"
+-        "to objects and view them in an object explorer. "
++        "并在对象浏览器中显示。"
+-        "This setting requires a restart of the app.";
++        "此设置需重启应用后生效。";
+     }
+     
+     return nil;
+@@ -150,19 +150,19 @@
+         case 0: {
+             switch (indexPath.row) {
+                 case 0:
+-                    cell.textLabel.text = @"Network Debugging";
++                    cell.textLabel.text = @"网络调试";
+                     cell.accessoryView = self.observerSwitch;
+                     break;
+                 case 1:
+-                    cell.textLabel.text = @"Cache Media Responses";
++                    cell.textLabel.text = @"缓存媒体响应";
+                     cell.accessoryView = self.cacheMediaSwitch;
+                     break;
+                 case 2:
+-                    cell.textLabel.text = @"View JSON as a dictionary/array";
++                    cell.textLabel.text = @"以字典／数组查看 JSON";
+                     cell.accessoryView = self.jsonViewerSwitch;
+                     break;
+                 case 3:
+-                    cell.textLabel.text = @"Reset Host Denylist";
++                    cell.textLabel.text = @"重置主机排除列表";
+                     cell.textLabel.textColor = tableView.tintColor;
+                     break;
+                 case 4:
+@@ -220,9 +220,9 @@
+     [tableView deselectRowAtIndexPath:indexPath animated:YES];
+     
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Reset Host Denylist");
++        make.title(@"重置主机排除列表");
+-        make.message(@"You cannot undo this action. Are you sure?");
++        make.message(@"此操作无法撤销，确定继续？");
+-        make.button(@"Reset").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
++        make.button(@"重置").destructiveStyle().handler(^(NSArray<NSString *> *strings) {
+             self.hostDenylist = nil;
+             [FLEXNetworkRecorder.defaultRecorder.hostDenylist removeAllObjects];
+             [FLEXNetworkRecorder.defaultRecorder synchronizeDenylist];
+@@ -230,7 +230,7 @@
+                 [NSIndexSet indexSetWithIndex:1]
+             withRowAnimation:UITableViewRowAnimationAutomatic];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self];
+ }
+ 
+diff --git a/Classes/Network/FLEXNetworkTransaction.m b/Classes/Network/FLEXNetworkTransaction.m
+--- a/Classes/Network/FLEXNetworkTransaction.m
++++ b/Classes/Network/FLEXNetworkTransaction.m
+@@ -17,23 +17,23 @@
+     NSString *readableString = nil;
+     switch (state) {
+         case FLEXNetworkTransactionStateUnstarted:
+-            readableString = @"Unstarted";
++            readableString = @"未开始";
+             break;
+             
+         case FLEXNetworkTransactionStateAwaitingResponse:
+-            readableString = @"Awaiting Response";
++            readableString = @"正在等待响应";
+             break;
+             
+         case FLEXNetworkTransactionStateReceivingData:
+-            readableString = @"Receiving Data";
++            readableString = @"正在接收数据";
+             break;
+             
+         case FLEXNetworkTransactionStateFinished:
+-            readableString = @"Finished";
++            readableString = @"已完成";
+             break;
+             
+         case FLEXNetworkTransactionStateFailed:
+-            readableString = @"Failed";
++            readableString = @"失败";
+             break;
+     }
+     return readableString;
+@@ -266,7 +266,7 @@
+ 
+ - (NSArray<NSString *> *)details API_AVAILABLE(ios(13.0)) {
+     return @[
+-        self.direction == FLEXWebsocketOutgoing ? @"SENT →" : @"→ RECEIVED",
++        self.direction == FLEXWebsocketOutgoing ? @"已发送 →" : @"→ 已接收",
+         [NSByteCountFormatter
+             stringFromByteCount:self.dataLength
+             countStyle:NSByteCountFormatterCountStyleBinary
+diff --git a/Classes/ObjectExplorers/FLEXObjectExplorer.m b/Classes/ObjectExplorers/FLEXObjectExplorer.m
+--- a/Classes/ObjectExplorers/FLEXObjectExplorer.m
++++ b/Classes/ObjectExplorers/FLEXObjectExplorer.m
+@@ -119,7 +119,7 @@
+             [self.object getHue:&h saturation:&s brightness:&l alpha:nil];
+ 
+             return [NSString stringWithFormat:
+-                @"HSL: (%.3f, %.3f, %.3f)\nRGB: (%.3f, %.3f, %.3f)\nAlpha: %.3f",
++                @"HSL： (%.3f, %.3f, %.3f)\nRGB： (%.3f, %.3f, %.3f)\n透明度：%.3f",
+                 h, s, l, r, g, b, a
+             ];
+         }
+@@ -128,7 +128,7 @@
+ 
+         if (!description.length) {
+             NSString *address = [FLEXUtility addressOfObject:self.object];
+-            return [NSString stringWithFormat:@"Object at %@ returned empty description", address];
++            return [NSString stringWithFormat:@"地址 %@ 的对象返回空描述", address];
+         }
+         
+         if (description.length > 10000) {
+@@ -222,11 +222,11 @@
+         // This would greatly reduce the laziness that has begun to manifest itself here
+         [_allInstanceSizes addObject:[FLEXStaticMetadata
+             style:FLEXStaticMetadataRowStyleKeyValue
+-            title:@"Instance Size" number:@(class_getInstanceSize(cls))
++            title:@"实例大小" number:@(class_getInstanceSize(cls))
+         ]];
+         [_allImageNames addObject:[FLEXStaticMetadata
+             style:FLEXStaticMetadataRowStyleDefault
+-            title:@"Image Name" string:@(class_getImageName(cls) ?: "Created at Runtime")
++            title:@"映像名称" string:@(class_getImageName(cls) ?: "运行时创建")
+         ]];
+     }
+     
+diff --git a/Classes/ObjectExplorers/FLEXObjectExplorerFactory.m b/Classes/ObjectExplorers/FLEXObjectExplorerFactory.m
+--- a/Classes/ObjectExplorers/FLEXObjectExplorerFactory.m
++++ b/Classes/ObjectExplorers/FLEXObjectExplorerFactory.m
+@@ -117,47 +117,47 @@
+ + (NSString *)globalsEntryTitle:(FLEXGlobalsRow)row  {
+     switch (row) {
+         case FLEXGlobalsRowAppDelegate:
+-            return @"🎟  App Delegate";
++            return @"🎟  应用委托（App Delegate）";
+         case FLEXGlobalsRowKeyWindow:
+-            return @"🔑  Key Window";
++            return @"🔑  关键窗口";
+         case FLEXGlobalsRowRootViewController:
+-            return @"🌴  Root View Controller";
++            return @"🌴  根视图控制器";
+         case FLEXGlobalsRowProcessInfo:
+-            return @"🚦  NSProcessInfo.processInfo";
++            return @"🚦  进程信息（NSProcessInfo）";
+         case FLEXGlobalsRowUserDefaults:
+-            return @"💾  Preferences";
++            return @"💾  偏好设置";
+         case FLEXGlobalsRowMainBundle:
+-            return @"📦  NSBundle.mainBundle";
++            return @"📦  主资源包（NSBundle）";
+         case FLEXGlobalsRowApplication:
+-            return @"🚀  UIApplication.sharedApplication";
++            return @"🚀  应用实例（UIApplication）";
+         case FLEXGlobalsRowMainScreen:
+-            return @"💻  UIScreen.mainScreen";
++            return @"💻  主屏幕（UIScreen）";
+         case FLEXGlobalsRowCurrentDevice:
+-            return @"📱  UIDevice.currentDevice";
++            return @"📱  当前设备（UIDevice）";
+         case FLEXGlobalsRowPasteboard:
+-            return @"📋  UIPasteboard.generalPasteboard";
++            return @"📋  通用剪贴板（UIPasteboard）";
+         case FLEXGlobalsRowURLSession:
+-            return @"📡  NSURLSession.sharedSession";
++            return @"📡  共享会话（NSURLSession）";
+         case FLEXGlobalsRowURLCache:
+-            return @"⏳  NSURLCache.sharedURLCache";
++            return @"⏳  共享缓存（NSURLCache）";
+         case FLEXGlobalsRowNotificationCenter:
+-            return @"🔔  NSNotificationCenter.defaultCenter";
++            return @"🔔  通知中心（NSNotificationCenter）";
+         case FLEXGlobalsRowMenuController:
+-            return @"📎  UIMenuController.sharedMenuController";
++            return @"📎  菜单控制器（UIMenuController）";
+         case FLEXGlobalsRowFileManager:
+-            return @"🗄  NSFileManager.defaultManager";
++            return @"🗄  文件管理器（NSFileManager）";
+         case FLEXGlobalsRowTimeZone:
+-            return @"🌎  NSTimeZone.systemTimeZone";
++            return @"🌎  系统时区（NSTimeZone）";
+         case FLEXGlobalsRowLocale:
+-            return @"🗣  NSLocale.currentLocale";
++            return @"🗣  当前区域设置（NSLocale）";
+         case FLEXGlobalsRowCalendar:
+-            return @"📅  NSCalendar.currentCalendar";
++            return @"📅  当前日历（NSCalendar）";
+         case FLEXGlobalsRowMainRunLoop:
+-            return @"🏃🏻‍♂️  NSRunLoop.mainRunLoop";
++            return @"🏃🏻‍♂️  主运行循环（NSRunLoop）";
+         case FLEXGlobalsRowMainThread:
+-            return @"🧵  NSThread.mainThread";
++            return @"🧵  主线程（NSThread）";
+         case FLEXGlobalsRowOperationQueue:
+-            return @"📚  NSOperationQueue.mainQueue";
++            return @"📚  主队列（NSOperationQueue）";
+         default: return nil;
+     }
+ }
+@@ -247,7 +247,7 @@
+                     ];
+                     [host.navigationController pushViewController:explorer animated:YES];
+                 } else {
+-                    NSString *msg = @"The app delegate doesn't respond to -window";
++                    NSString *msg = @"应用委托不响应 -window";
+                     [FLEXAlert showAlert:@":(" message:msg from:host];
+                 }
+             };
+diff --git a/Classes/ObjectExplorers/FLEXObjectExplorerViewController.m b/Classes/ObjectExplorers/FLEXObjectExplorerViewController.m
+--- a/Classes/ObjectExplorers/FLEXObjectExplorerViewController.m
++++ b/Classes/ObjectExplorers/FLEXObjectExplorerViewController.m
+@@ -163,7 +163,7 @@
+     // Description section is only for instances
+     if (self.explorer.objectIsInstance) {
+         _descriptionSection = [FLEXSingleRowSection
+-            title:@"Description" reuse:kFLEXMultilineCell cell:^(FLEXTableViewCell *cell) {
++            title:@"描述" reuse:kFLEXMultilineCell cell:^(FLEXTableViewCell *cell) {
+                 cell.titleLabel.font = UIFont.flex_defaultTableCellFont;
+                 cell.titleLabel.text = explorer.objectDescription;
+             }
+@@ -175,8 +175,8 @@
+ 
+     // Object graph section
+     FLEXSingleRowSection *referencesSection = [FLEXSingleRowSection
+-        title:@"Object Graph" reuse:kFLEXDefaultCell cell:^(FLEXTableViewCell *cell) {
++        title:@"对象关系" reuse:kFLEXDefaultCell cell:^(FLEXTableViewCell *cell) {
+-            cell.titleLabel.text = @"See Objects with References to This Object";
++            cell.titleLabel.text = @"查看引用此对象的其他对象";
+             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+         }
+     ];
+@@ -227,16 +227,16 @@
+ 
+ - (void)shareButtonPressed:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+-        make.button(@"Add to Bookmarks").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"添加到书签").handler(^(NSArray<NSString *> *strings) {
+             [FLEXBookmarkManager.bookmarks addObject:self.object];
+         });
+-        make.button(@"Copy Description").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制描述").handler(^(NSArray<NSString *> *strings) {
+             UIPasteboard.generalPasteboard.string = self.explorer.objectDescription;
+         });
+-        make.button(@"Copy Address").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"复制地址").handler(^(NSArray<NSString *> *strings) {
+             UIPasteboard.generalPasteboard.string = [FLEXUtility addressOfObject:self.object];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+@@ -299,11 +299,11 @@
+     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+     // Maps preference keys to a description of what they affect
+     NSDictionary<NSString *, NSString *> *explorerToggles = @{
+-        kFLEXDefaultsHidePropertyIvarsKey:    @"Property-Backing Ivars",
++        kFLEXDefaultsHidePropertyIvarsKey:    @"属性对应的实例变量",
+-        kFLEXDefaultsHidePropertyMethodsKey:  @"Property-Backing Methods",
++        kFLEXDefaultsHidePropertyMethodsKey:  @"属性对应的方法",
+-        kFLEXDefaultsHidePrivateMethodsKey:   @"Likely Private Methods",
++        kFLEXDefaultsHidePrivateMethodsKey:   @"疑似私有方法",
+-        kFLEXDefaultsShowMethodOverridesKey:  @"Method Overrides",
++        kFLEXDefaultsShowMethodOverridesKey:  @"方法重写",
+-        kFLEXDefaultsHideVariablePreviewsKey: @"Variable Previews"
++        kFLEXDefaultsHideVariablePreviewsKey: @"变量预览"
+     };
+     
+     // Maps the key of the action itself to a map of a description
+@@ -311,15 +311,15 @@
+     //
+     // So keys that are hidden by default have NO mapped to "Show"
+     NSDictionary<NSString *, NSDictionary *> *nextStateDescriptions = @{
+-        kFLEXDefaultsHidePropertyIvarsKey:    @{ @NO: @"Hide ", @YES: @"Show " },
++        kFLEXDefaultsHidePropertyIvarsKey:    @{ @NO: @"隐藏", @YES: @"显示" },
+-        kFLEXDefaultsHidePropertyMethodsKey:  @{ @NO: @"Hide ", @YES: @"Show " },
++        kFLEXDefaultsHidePropertyMethodsKey:  @{ @NO: @"隐藏", @YES: @"显示" },
+-        kFLEXDefaultsHidePrivateMethodsKey:   @{ @NO: @"Hide ", @YES: @"Show " },
++        kFLEXDefaultsHidePrivateMethodsKey:   @{ @NO: @"隐藏", @YES: @"显示" },
+-        kFLEXDefaultsShowMethodOverridesKey:  @{ @NO: @"Show ", @YES: @"Hide " },
++        kFLEXDefaultsShowMethodOverridesKey:  @{ @NO: @"显示", @YES: @"隐藏" },
+-        kFLEXDefaultsHideVariablePreviewsKey: @{ @NO: @"Hide ", @YES: @"Show " },
++        kFLEXDefaultsHideVariablePreviewsKey: @{ @NO: @"隐藏", @YES: @"显示" },
+     };
+     
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+-        make.title(@"Options");
++        make.title(@"选项");
+         
+         for (NSString *option in explorerToggles.allKeys) {
+             BOOL current = [defaults boolForKey:option];
+@@ -332,7 +332,7 @@
+             });
+         }
+         
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+diff --git a/Classes/ObjectExplorers/Sections/FLEXCollectionContentSection.m b/Classes/ObjectExplorers/Sections/FLEXCollectionContentSection.m
+--- a/Classes/ObjectExplorers/Sections/FLEXCollectionContentSection.m
++++ b/Classes/ObjectExplorers/Sections/FLEXCollectionContentSection.m
+@@ -165,7 +165,7 @@
+             return self.customTitle;
+         }
+         
+-        return FLEXPluralString(self.cachedCollection.count, @"Entries", @"Entry");
++        return FLEXPluralString(self.cachedCollection.count, @"条记录", @"条记录");
+     }
+     
+     return nil;
+diff --git a/Classes/ObjectExplorers/Sections/FLEXColorPreviewSection.m b/Classes/ObjectExplorers/Sections/FLEXColorPreviewSection.m
+--- a/Classes/ObjectExplorers/Sections/FLEXColorPreviewSection.m
++++ b/Classes/ObjectExplorers/Sections/FLEXColorPreviewSection.m
+@@ -11,7 +11,7 @@
+ @implementation FLEXColorPreviewSection
+ 
+ + (instancetype)forObject:(UIColor *)color {
+-    return [self title:@"Color" reuse:nil cell:^(__kindof UITableViewCell *cell) {
++    return [self title:@"颜色" reuse:nil cell:^(__kindof UITableViewCell *cell) {
+         cell.backgroundColor = color;
+     }];
+ }
+diff --git a/Classes/ObjectExplorers/Sections/FLEXDefaultsContentSection.m b/Classes/ObjectExplorers/Sections/FLEXDefaultsContentSection.m
+--- a/Classes/ObjectExplorers/Sections/FLEXDefaultsContentSection.m
++++ b/Classes/ObjectExplorers/Sections/FLEXDefaultsContentSection.m
+@@ -41,7 +41,7 @@
+ #pragma mark - Overrides
+ 
+ - (NSString *)title {
+-    return @"Defaults";
++    return @"偏好设置";
+ }
+ 
+ - (void (^)(__kindof UIViewController *))didPressInfoButtonAction:(NSInteger)row {
+@@ -56,7 +56,7 @@
+             ];
+             [host.navigationController pushViewController:controller animated:YES];
+         } else {
+-            [FLEXAlert showAlert:@"Oh No…" message:@"We can't edit this entry :(" from:host];
++            [FLEXAlert showAlert:@"提示" message:@"无法编辑此条目。" from:host];
+         }
+     };
+ }
+diff --git a/Classes/ObjectExplorers/Sections/FLEXMetadataSection.m b/Classes/ObjectExplorers/Sections/FLEXMetadataSection.m
+--- a/Classes/ObjectExplorers/Sections/FLEXMetadataSection.m
++++ b/Classes/ObjectExplorers/Sections/FLEXMetadataSection.m
+@@ -53,7 +53,7 @@
+     if (totalCount == filteredCount) {
+         return [baseName stringByAppendingFormat:@" (%lu)", totalCount];
+     } else {
+-        return [baseName stringByAppendingFormat:@" (%lu of %lu)", filteredCount, totalCount];
++        return [baseName stringByAppendingFormat:@"（%lu / %lu）", filteredCount, totalCount];
+     }
+ }
+ 
+@@ -81,21 +81,21 @@
+ - (NSString *)title {
+     switch (self.metadataKind) {
+         case FLEXMetadataKindProperties:
+-            return [self titleWithBaseName:@"Properties"];
++            return [self titleWithBaseName:@"属性"];
+         case FLEXMetadataKindClassProperties:
+-            return [self titleWithBaseName:@"Class Properties"];
++            return [self titleWithBaseName:@"类属性"];
+         case FLEXMetadataKindIvars:
+-            return [self titleWithBaseName:@"Ivars"];
++            return [self titleWithBaseName:@"实例变量"];
+         case FLEXMetadataKindMethods:
+-            return [self titleWithBaseName:@"Methods"];
++            return [self titleWithBaseName:@"方法"];
+         case FLEXMetadataKindClassMethods:
+-            return [self titleWithBaseName:@"Class Methods"];
++            return [self titleWithBaseName:@"类方法"];
+         case FLEXMetadataKindClassHierarchy:
+-            return [self titleWithBaseName:@"Class Hierarchy"];
++            return [self titleWithBaseName:@"类层级"];
+         case FLEXMetadataKindProtocols:
+-            return [self titleWithBaseName:@"Protocols"];
++            return [self titleWithBaseName:@"协议"];
+         case FLEXMetadataKindOther:
+-            return @"Miscellaneous";
++            return @"其他";
+     }
+ }
+ 
+@@ -209,7 +209,7 @@
+     NSMutableArray<UIMenuElement *> *menuItems = [NSMutableArray new];
+     
+     [menuItems addObject:[UIAction
+-        actionWithTitle:@"Explore Metadata"
++        actionWithTitle:@"查看元数据"
+         image:nil
+         identifier:nil
+         handler:^(__kindof UIAction *action) {
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBlockShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBlockShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBlockShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBlockShortcuts.m
+@@ -28,9 +28,9 @@
+             blockInfo.summary,
+             blockInfo.sourceDeclaration,
+             signature.debugDescription,
+-            [FLEXActionShortcut title:@"View Method Signature"
++            [FLEXActionShortcut title:@"查看方法签名"
+                 subtitle:^NSString *(id block) {
+-                    return signature.description ?: @"unsupported signature";
++                    return signature.description ?: @"不支持的签名";
+                 }
+                 viewer:^UIViewController *(id block) {
+                     return [FLEXObjectExplorerFactory explorerViewControllerForObject:signature];
+@@ -49,7 +49,7 @@
+ }
+ 
+ - (NSString *)title {
+-    return @"Metadata";
++    return @"元数据";
+ }
+ 
+ - (NSInteger)numberOfLines {
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBundleShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBundleShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBundleShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXBundleShortcuts.m
+@@ -21,7 +21,7 @@
+ + (instancetype)forObject:(NSBundle *)bundle { weakify(self)
+     return [self forObject:bundle additionalRows:@[
+         [FLEXActionShortcut
+-            title:@"Browse Bundle Directory" subtitle:nil
++            title:@"浏览资源目录" subtitle:nil
+             viewer:^UIViewController *(NSBundle *bundle) {
+                 return [FLEXFileBrowserController path:bundle.bundlePath];
+             }
+@@ -29,7 +29,7 @@
+                 return UITableViewCellAccessoryDisclosureIndicator;
+             }
+         ],
+-        [FLEXActionShortcut title:@"Browse Bundle as Database…" subtitle:nil
++        [FLEXActionShortcut title:@"以数据库浏览资源包…" subtitle:nil
+             selectionHandler:^(UIViewController *host, NSBundle *bundle) { strongify(self)
+                 [self promptToExportBundleAsDatabase:bundle host:host];
+             }
+@@ -42,11 +42,11 @@
+ 
+ + (void)promptToExportBundleAsDatabase:(NSBundle *)bundle host:(UIViewController *)host {
+     [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Save As…").message(
++        make.title(@"另存为…").message(
+-            @"The database be saved in the Library folder. "
++            @"数据库将保存在 Library 目录。"
+-            "Depending on the number of classes, it may take "
++            "导出耗时取决于类的数量，"
+-            "10 minutes or more to finish exporting. 20,000 "
++            "可能需要 10 分钟或更久。"
+-            "classes takes about 7 minutes."
++            "上游说明：约 20,000 个类耗时约 7 分钟。"
+         );
+         make.configuredTextField(^(UITextField *field) {
+             field.placeholder = @"FLEXRuntimeExport.objc.db";
+@@ -54,10 +54,10 @@
+                 @"%@.objc.db", bundle.executablePath.lastPathComponent
+             ];
+         });
+-        make.button(@"Start").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"开始").handler(^(NSArray<NSString *> *strings) {
+             [self browseBundleAsDatabase:bundle host:host name:strings[0]];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:host];
+ }
+ 
+@@ -65,7 +65,7 @@
+     NSParameterAssert(name.length);
+ 
+     UIAlertController *progress = [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Generating Database");
++        make.title(@"正在生成数据库");
+         // Some iOS version glitch out of there is
+         // no initial message and you add one later
+         make.message(@"…");
+@@ -77,7 +77,7 @@
+             NSLibraryDirectory, NSUserDomainMask, YES
+         )[0] stringByAppendingPathComponent:name];
+ 
+-        progress.message = [path stringByAppendingString:@"\n\nCreating database…"];
++        progress.message = [path stringByAppendingString:@"\n\n正在创建数据库…"];
+ 
+         // Generate db and show progress
+         [FLEXRuntimeExporter createRuntimeDatabaseAtPath:path
+@@ -93,10 +93,10 @@
+             } completion:^(NSString *error) {
+                 // Display error if any
+                 if (error) {
+-                    progress.title = @"Error";
++                    progress.title = @"错误";
+                     progress.message = error;
+                     [progress addAction:[UIAlertAction
+-                        actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]
++                        actionWithTitle:@"确定" style:UIAlertActionStyleCancel handler:nil]
+                     ];
+                 }
+                 // Browse database
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXClassShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXClassShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXClassShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXClassShortcuts.m
+@@ -23,7 +23,7 @@
+     // The methods below are written in such a way that they will not interfere
+     // with properties/etc being registered alongside these
+     return [self forObject:cls additionalRows:@[
+-        [FLEXActionShortcut title:@"Find Live Instances" subtitle:nil
++        [FLEXActionShortcut title:@"查找实例" subtitle:nil
+             viewer:^UIViewController *(id obj) {
+                 return [FLEXObjectListViewController
+                     instancesOfClassWithName:NSStringFromClass(obj)
+@@ -34,7 +34,7 @@
+                 return UITableViewCellAccessoryDisclosureIndicator;
+             }
+         ],
+-        [FLEXActionShortcut title:@"List Subclasses" subtitle:nil
++        [FLEXActionShortcut title:@"列出子类" subtitle:nil
+             viewer:^UIViewController *(id obj) {
+                 NSString *name = NSStringFromClass(obj);
+                 return [FLEXObjectListViewController subclassesOfClassWithName:name];
+@@ -43,7 +43,7 @@
+                 return UITableViewCellAccessoryDisclosureIndicator;
+             }
+         ],
+-        [FLEXActionShortcut title:@"Explore Bundle for Class"
++        [FLEXActionShortcut title:@"查看类所属资源包"
+             subtitle:^NSString *(id obj) {
+                 return [self shortNameForBundlePath:[NSBundle bundleForClass:obj].executablePath];
+             }
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXImageShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXImageShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXImageShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXImageShortcuts.m
+@@ -25,7 +25,7 @@
+     // The methods below are written in such a way that they will not interfere
+     // with properties/etc being registered alongside these
+     return [self forObject:image additionalRows:@[
+-        [FLEXActionShortcut title:@"View Image" subtitle:nil
++        [FLEXActionShortcut title:@"查看图片" subtitle:nil
+             viewer:^UIViewController *(id image) {
+                 return [FLEXImagePreviewViewController forImage:image];
+             }
+@@ -33,11 +33,11 @@
+                 return UITableViewCellAccessoryDisclosureIndicator;
+             }
+         ],
+-        [FLEXActionShortcut title:@"Save Image" subtitle:nil
++        [FLEXActionShortcut title:@"保存图片" subtitle:nil
+             selectionHandler:^(UIViewController *host, id image) {
+                 // Present modal alerting user about saving
+                 UIAlertController *alert = [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                    make.title(@"Saving Image…");
++                    make.title(@"正在保存图片…");
+                 }];
+                 [host presentViewController:alert animated:YES completion:nil];
+             
+@@ -59,7 +59,7 @@
+ @implementation UIAlertController (FLEXImageShortcuts)
+ 
+ - (void)flex_image:(UIImage *)image disSaveWithError:(NSError *)error :(void *)context {
+-    self.title = @"Image Saved";
++    self.title = @"图片已保存";
+     flex_dispatch_after(1, dispatch_get_main_queue(), ^{
+         [self dismissViewControllerAnimated:YES completion:nil];
+     });
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXLayerShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXLayerShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXLayerShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXLayerShortcuts.m
+@@ -14,7 +14,7 @@
+ 
+ + (instancetype)forObject:(CALayer *)layer {
+     return [self forObject:layer additionalRows:@[
+-        [FLEXActionShortcut title:@"Preview Image" subtitle:nil
++        [FLEXActionShortcut title:@"预览图片" subtitle:nil
+             viewer:^UIViewController *(CALayer *layer) {
+                 return [FLEXImagePreviewViewController previewForLayer:layer];
+             }
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSDataShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSDataShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSDataShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSDataShortcuts.m
+@@ -15,9 +15,9 @@
+     NSString *string = [self stringForData:data];
+     
+     return [self forObject:data additionalRows:@[
+-        [FLEXActionShortcut title:@"UTF-8 String" subtitle:^(NSData *object) {
++        [FLEXActionShortcut title:@"UTF-8 字符串" subtitle:^(NSData *object) {
+             return string.length ? string : (string ?
+-                @"Data is not a UTF8 String" : @"Empty string"
++                @"数据不是 UTF-8 字符串" : @"空字符串"
+             );
+         } viewer:^UIViewController *(id object) {
+             return [FLEXObjectExplorerFactory explorerViewControllerForObject:string];
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSStringShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSStringShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSStringShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXNSStringShortcuts.m
+@@ -16,7 +16,7 @@
+     NSData *data = [NSData dataWithBytesNoCopy:(void *)string.UTF8String length:length freeWhenDone:NO];
+     
+     return [self forObject:string additionalRows:@[
+-        [FLEXActionShortcut title:@"UTF-8 Data" subtitle:^NSString *(id _) {
++        [FLEXActionShortcut title:@"UTF-8 数据" subtitle:^NSString *(id _) {
+             return data.description;
+         } viewer:^UIViewController *(id _) {
+             return [FLEXObjectExplorerFactory explorerViewControllerForObject:data];
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXShortcutsSection.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXShortcutsSection.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXShortcutsSection.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXShortcutsSection.m
+@@ -178,7 +178,7 @@
+ }
+ 
+ - (NSString *)title {
+-    return @"Shortcuts";
++    return @"快捷操作";
+ }
+ 
+ - (NSInteger)numberOfRows {
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXUIAppShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXUIAppShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXUIAppShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXUIAppShortcuts.m
+@@ -17,27 +17,27 @@
+ 
+ + (instancetype)forObject:(UIApplication *)application {
+     return [self forObject:application additionalRows:@[
+-        [FLEXActionShortcut title:@"Open URL…"
++        [FLEXActionShortcut title:@"打开 URL…"
+             subtitle:^NSString *(UIViewController *controller) {
+                 return nil;
+             }
+             selectionHandler:^void(UIViewController *host, UIApplication *app) {
+                 [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                    make.title(@"Open URL");
++                    make.title(@"打开 URL");
+                     make.message(
+-                        @"This will call openURL: or openURL:options:completion: "
++                        @"将使用系统 URL 打开接口处理下方输入。"
+-                         "with the string below. 'Open if Universal' will only open "
++                         "“仅打开通用链接”只处理"
+-                         "the URL if it is a registered Universal Link."
++                         "已注册的 Universal Link。"
+                     );
+                     
+                     make.textField(@"twitter://user?id=12345");
+-                    make.button(@"Open").handler(^(NSArray<NSString *> *strings) {
++                    make.button(@"打开").handler(^(NSArray<NSString *> *strings) {
+                         [self openURL:strings[0] inApp:app onlyIfUniveral:NO host:host];
+                     });
+-                    make.button(@"Open if Universal").handler(^(NSArray<NSString *> *strings) {
++                    make.button(@"仅打开通用链接").handler(^(NSArray<NSString *> *strings) {
+                         [self openURL:strings[0] inApp:app onlyIfUniveral:YES host:host];
+                     });
+-                    make.button(@"Cancel").cancelStyle();
++                    make.button(@"取消").cancelStyle();
+                 } showFrom:host];
+             }
+             accessoryType:^UITableViewCellAccessoryType(UIViewController *controller) {
+@@ -58,14 +58,14 @@
+             UIApplicationOpenURLOptionUniversalLinksOnly: @(universalOnly)
+         } completionHandler:^(BOOL success) {
+             if (!success) {
+-                [FLEXAlert showAlert:@"No Universal Link Handler"
++                [FLEXAlert showAlert:@"没有通用链接处理程序"
+-                    message:@"No installed application is registered to handle this link."
++                    message:@"没有已安装的应用注册处理此链接。"
+                     from:host
+                 ];
+             }
+         }];
+     } else {
+-        [FLEXAlert showAlert:@"Error" message:@"Invalid URL" from:host];
++        [FLEXAlert showAlert:@"错误" message:@"URL 无效" from:host];
+     }
+ }
+ 
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewControllerShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewControllerShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewControllerShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewControllerShortcuts.m
+@@ -29,17 +29,17 @@
+     };
+     
+     return [self forObject:viewController additionalRows:@[
+-        [FLEXActionShortcut title:@"Push View Controller"
++        [FLEXActionShortcut title:@"推入视图控制器"
+             subtitle:^NSString *(UIViewController *controller) {
+-                return vcIsInuse(controller) ? @"In use, cannot push" : nil;
++                return vcIsInuse(controller) ? @"正在使用，无法推入" : nil;
+             }
+             selectionHandler:^void(UIViewController *host, UIViewController *controller) {
+                 if (!vcIsInuse(controller)) {
+                     [host.navigationController pushViewController:controller animated:YES];
+                 } else {
+                     [FLEXAlert
+-                        showAlert:@"Cannot Push View Controller"
++                        showAlert:@"无法推入视图控制器"
+-                        message:@"This view controller's view is currently in use."
++                        message:@"此视图控制器的视图正在使用。"
+                         from:host
+                     ];
+                 }
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXViewShortcuts.m
+@@ -62,7 +62,7 @@
+     UIViewController *controller = [FLEXViewShortcuts nearestViewControllerForView:view];
+ 
+     return [self forObject:view additionalRows:@[
+-        [FLEXActionShortcut title:@"Nearest View Controller"
++        [FLEXActionShortcut title:@"最近的视图控制器"
+             subtitle:^NSString *(id view) {
+                 return [FLEXRuntimeUtility safeDescriptionForObject:controller];
+             }
+@@ -73,8 +73,8 @@
+                 return controller ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
+             }
+         ],
+-        [FLEXActionShortcut title:@"Preview Image" subtitle:^NSString *(UIView *view) {
++        [FLEXActionShortcut title:@"预览图片" subtitle:^NSString *(UIView *view) {
+-                return !CGRectIsEmpty(view.bounds) ? @"" : @"Unavailable with empty bounds";
++                return !CGRectIsEmpty(view.bounds) ? @"" : @"视图区域为空，无法预览";
+             }
+             viewer:^UIViewController *(UIView *view) {
+                 return [FLEXImagePreviewViewController previewForView:view];
+diff --git a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXWindowShortcuts.m b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXWindowShortcuts.m
+--- a/Classes/ObjectExplorers/Sections/Shortcuts/FLEXWindowShortcuts.m
++++ b/Classes/ObjectExplorers/Sections/Shortcuts/FLEXWindowShortcuts.m
+@@ -16,18 +16,18 @@
+ 
+ + (instancetype)forObject:(UIView *)view {
+     return [self forObject:view additionalRows:@[
+-        [FLEXActionShortcut title:@"Animation Speed" subtitle:^NSString *(UIWindow *window) {
++        [FLEXActionShortcut title:@"动画速度" subtitle:^NSString *(UIWindow *window) {
+-            return [NSString stringWithFormat:@"Current speed: %.2f", window.layer.speed];
++            return [NSString stringWithFormat:@"当前速度：%.2f", window.layer.speed];
+         } selectionHandler:^(UIViewController *host, UIWindow *window) {
+             [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-                make.title(@"Change Animation Speed");
++                make.title(@"调整动画速度");
+-                make.message([NSString stringWithFormat:@"Current speed: %.2f", window.layer.speed]);
++                make.message([NSString stringWithFormat:@"当前速度：%.2f", window.layer.speed]);
+                 make.configuredTextField(^(UITextField * _Nonnull textField) {
+-                    textField.placeholder = @"Default: 1.0";
++                    textField.placeholder = @"默认：1.0";
+                     textField.keyboardType = UIKeyboardTypeDecimalPad;
+                 });
+                 
+-                make.button(@"OK").handler(^(NSArray<NSString *> *strings) {
++                make.button(@"确定").handler(^(NSArray<NSString *> *strings) {
+                     NSNumberFormatter *formatter = [NSNumberFormatter new];
+                     formatter.numberStyle = NSNumberFormatterDecimalStyle;
+                     CGFloat speedValue = [formatter numberFromString:strings.firstObject].floatValue;
+@@ -37,7 +37,7 @@
+                     // TODO: this shouldn't be necessary
+                     [(FLEXObjectExplorerViewController *)host reloadData];
+                 });
+-                make.button(@"Cancel").cancelStyle();
++                make.button(@"取消").cancelStyle();
+             } showFrom:host];
+         } accessoryType:^UITableViewCellAccessoryType(id  _Nonnull object) {
+             return UITableViewCellAccessoryDisclosureIndicator;
+diff --git a/Classes/Toolbar/FLEXExplorerToolbar.m b/Classes/Toolbar/FLEXExplorerToolbar.m
+--- a/Classes/Toolbar/FLEXExplorerToolbar.m
++++ b/Classes/Toolbar/FLEXExplorerToolbar.m
+@@ -71,19 +71,19 @@
+         // Buttons
+         if (@available(iOS 26, *)) {
+             UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
+-            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
++            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:[UIImage systemImageNamed:@"wrench.fill" withConfiguration:config]];
+-            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
++            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:[UIImage systemImageNamed:@"square.3.layers.3d.top.filled" withConfiguration:config]];
+-            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
++            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:[UIImage systemImageNamed:@"rectangle.and.hand.point.up.left.filled" withConfiguration:config]];
+-            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
++            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:[UIImage systemImageNamed:@"clock.fill" withConfiguration:config]];
+-            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
++            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:[UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:config] sibling:self.recentItem];
+-            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
++            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:config]];
+         } else {
+-            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"menu" image:FLEXResources.globalsIcon];
++            self.globalsItem   = [FLEXExplorerToolbarItem itemWithTitle:@"菜单" image:FLEXResources.globalsIcon];
+-            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"views" image:FLEXResources.hierarchyIcon];
++            self.hierarchyItem = [FLEXExplorerToolbarItem itemWithTitle:@"视图" image:FLEXResources.hierarchyIcon];
+-            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"select" image:FLEXResources.selectIcon];
++            self.selectItem    = [FLEXExplorerToolbarItem itemWithTitle:@"点选" image:FLEXResources.selectIcon];
+-            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"recent" image:FLEXResources.recentIcon];
++            self.recentItem    = [FLEXExplorerToolbarItem itemWithTitle:@"最近" image:FLEXResources.recentIcon];
+-            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"move" image:FLEXResources.moveIcon sibling:self.recentItem];
++            self.moveItem      = [FLEXExplorerToolbarItem itemWithTitle:@"移动" image:FLEXResources.moveIcon sibling:self.recentItem];
+-            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"close" image:FLEXResources.closeIcon];
++            self.closeItem     = [FLEXExplorerToolbarItem itemWithTitle:@"关闭" image:FLEXResources.closeIcon];
+         }
+ 
+         // Selected view box //
+diff --git a/Classes/Utility/Categories/FLEXRuntime+UIKitHelpers.m b/Classes/Utility/Categories/FLEXRuntime+UIKitHelpers.m
+--- a/Classes/Utility/Categories/FLEXRuntime+UIKitHelpers.m
++++ b/Classes/Utility/Categories/FLEXRuntime+UIKitHelpers.m
+@@ -140,7 +140,7 @@
+         // Action for exploring class of this property
+         Class propertyClass = self.attributes.typeEncoding.flex_typeClass;
+         if (propertyClass) {
+-            NSString *title = [NSString stringWithFormat:@"Explore %@", NSStringFromClass(propertyClass)];
++            NSString *title = [NSString stringWithFormat:@"查看 %@", NSStringFromClass(propertyClass)];
+             [actions addObject:[UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction *action) {
+                 UIViewController *explorer = [FLEXObjectExplorerFactory explorerViewControllerForObject:propertyClass];
+                 [sender.navigationController pushViewController:explorer animated:YES];
+@@ -152,7 +152,7 @@
+             // Since the property holder is not nil, check if the property value is nil
+             id value = [self currentValueBeforeUnboxingWithTarget:object];
+             if (value) {
+-                NSString *title = @"List all references";
++                NSString *title = @"列出全部引用";
+                 [actions addObject:[UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction *action) {
+                     UIViewController *list = [FLEXObjectListViewController
+                         objectsWithReferencesToObject:value
+@@ -174,24 +174,24 @@
+     BOOL targetNotNil = [self appropriateTargetForPropertyType:object] != nil;
+     
+     NSMutableArray *items = [NSMutableArray arrayWithArray:@[
+-        @"Name",                      self.name ?: @"",
++        @"名称",                      self.name ?: @"",
+-        @"Type",                      self.attributes.typeEncoding ?: @"",
++        @"类型",                      self.attributes.typeEncoding ?: @"",
+-        @"Declaration",               self.fullDescription ?: @"",
++        @"声明",               self.fullDescription ?: @"",
+     ]];
+     
+     if (targetNotNil) {
+         id value = [self currentValueBeforeUnboxingWithTarget:object];
+         [items addObjectsFromArray:@[
+-            @"Value Preview",         [self previewWithTarget:object] ?: @"",
++            @"值预览",         [self previewWithTarget:object] ?: @"",
+-            @"Value Address",         returnsObject ? [FLEXUtility addressOfObject:value] : @"",
++            @"值地址",         returnsObject ? [FLEXUtility addressOfObject:value] : @"",
+         ]];
+     }
+     
+     [items addObjectsFromArray:@[
+-        @"Getter",                    NSStringFromSelector(self.likelyGetter) ?: @"",
++        @"读取方法",                    NSStringFromSelector(self.likelyGetter) ?: @"",
+-        @"Setter",                    self.likelySetterExists ? NSStringFromSelector(self.likelySetter) : @"",
++        @"设置方法",                    self.likelySetterExists ? NSStringFromSelector(self.likelySetter) : @"",
+-        @"Image Name",                self.imageName ?: @"",
++        @"映像名称",                self.imageName ?: @"",
+-        @"Attributes",                self.attributes.string ?: @"",
++        @"属性描述",                self.attributes.string ?: @"",
+         @"objc_property",             [FLEXUtility pointerToString:self.objc_property],
+         @"objc_property_attribute_t", [FLEXUtility pointerToString:self.attributes.list],
+     ]];
+@@ -289,7 +289,7 @@
+     
+     // "Explore PropertyClass" for properties with a concrete class name
+     if (ivarClass) {
+-        NSString *title = [NSString stringWithFormat:@"Explore %@", NSStringFromClass(ivarClass)];
++        NSString *title = [NSString stringWithFormat:@"查看 %@", NSStringFromClass(ivarClass)];
+         return @[[UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction *action) {
+             UIViewController *explorer = [FLEXObjectExplorerFactory explorerViewControllerForObject:ivarClass];
+             [sender.navigationController pushViewController:explorer animated:YES];
+@@ -305,21 +305,21 @@
+     id value = isInstance ? [self getValue:object] : nil;
+     
+     NSMutableArray *items = [NSMutableArray arrayWithArray:@[
+-        @"Name",          self.name ?: @"",
++        @"名称",          self.name ?: @"",
+-        @"Type",          self.typeEncoding ?: @"",
++        @"类型",          self.typeEncoding ?: @"",
+-        @"Declaration",   self.description ?: @"",
++        @"声明",   self.description ?: @"",
+     ]];
+     
+     if (isInstance) {
+         [items addObjectsFromArray:@[
+-            @"Value Preview", isInstance ? [self previewWithTarget:object] : @"",
++            @"值预览", isInstance ? [self previewWithTarget:object] : @"",
+-            @"Value Address", returnsObject ? [FLEXUtility addressOfObject:value] : @"",
++            @"值地址", returnsObject ? [FLEXUtility addressOfObject:value] : @"",
+         ]];
+     }
+     
+     [items addObjectsFromArray:@[
+-        @"Size",          @(self.size).stringValue,
++        @"大小",          @(self.size).stringValue,
+-        @"Offset",        @(self.offset).stringValue,
++        @"偏移量",        @(self.offset).stringValue,
+         @"objc_ivar",     [FLEXUtility pointerToString:self.objc_ivar],
+     ]];
+     
+@@ -384,9 +384,9 @@
+ 
+ - (NSArray<NSString *> *)copiableMetadataWithTarget:(id)object {
+     return @[
+-        @"Selector",      self.name ?: @"",
++        @"选择器",      self.name ?: @"",
+-        @"Type Encoding", self.typeEncoding ?: @"",
++        @"类型编码", self.typeEncoding ?: @"",
+-        @"Declaration",   self.description ?: @"",
++        @"声明",   self.description ?: @"",
+     ];
+ }
+ 
+@@ -424,10 +424,10 @@
+ - (NSArray<NSString *> *)copiableMetadataWithTarget:(id)object {
+     return [[super copiableMetadataWithTarget:object] arrayByAddingObjectsFromArray:@[
+         @"NSMethodSignature *", [FLEXUtility addressOfObject:self.signature],
+-        @"Signature String",    self.signatureString ?: @"",
++        @"签名字符串",    self.signatureString ?: @"",
+-        @"Number of Arguments", @(self.numberOfArguments).stringValue,
++        @"参数数量", @(self.numberOfArguments).stringValue,
+-        @"Return Type",         @(self.returnType ?: ""),
++        @"返回类型",         @(self.returnType ?: ""),
+-        @"Return Size",         @(self.returnSize).stringValue,
++        @"返回值大小",         @(self.returnSize).stringValue,
+         @"objc_method",       [FLEXUtility pointerToString:self.objc_method],
+     ]];
+ }
+@@ -479,8 +479,8 @@
+     NSArray<NSString *> *conformanceNames = [self.protocols valueForKeyPath:@"name"];
+     NSString *conformances = [conformanceNames componentsJoinedByString:@"\n"];
+     return @[
+-        @"Name",         self.name ?: @"",
++        @"名称",         self.name ?: @"",
+-        @"Conformances", conformances ?: @"",
++        @"遵循协议", conformances ?: @"",
+     ];
+ }
+ 
+@@ -622,8 +622,8 @@
+ 
+ - (NSArray<NSString *> *)copiableMetadataWithTarget:(id)object {
+     return @[
+-        @"Class Name", self.name,
++        @"类名", self.name,
+-        @"Class", [FLEXUtility addressOfObject:self.metadata]
++        @"类", [FLEXUtility addressOfObject:self.metadata]
+     ];
+ }
+ 
+diff --git a/Classes/Utility/Categories/Private/Cocoa+FLEXShortcuts.m b/Classes/Utility/Categories/Private/Cocoa+FLEXShortcuts.m
+--- a/Classes/Utility/Categories/Private/Cocoa+FLEXShortcuts.m
++++ b/Classes/Utility/Categories/Private/Cocoa+FLEXShortcuts.m
+@@ -12,14 +12,14 @@
+ - (NSString *)flex_styleName {
+     switch (self.style) {
+         case UIAlertActionStyleDefault:
+-            return @"Default style";
++            return @"默认样式";
+         case UIAlertActionStyleCancel:
+-            return @"Cancel style";
++            return @"取消样式";
+         case UIAlertActionStyleDestructive:
+-            return @"Destructive style";
++            return @"破坏性样式";
+             
+         default:
+-            return [NSString stringWithFormat:@"Unknown (%@)", @(self.style)];
++            return [NSString stringWithFormat:@"未知（%@）", @(self.style)];
+     }
+ }
+ @end
+diff --git a/Classes/Utility/FLEXAlert.m b/Classes/Utility/FLEXAlert.m
+--- a/Classes/Utility/FLEXAlert.m
++++ b/Classes/Utility/FLEXAlert.m
+@@ -31,7 +31,7 @@
+ 
+ + (void)showAlert:(NSString *)title message:(NSString *)message from:(UIViewController *)viewController {
+     [self makeAlert:^(FLEXAlert *make) {
+-        make.title(title).message(message).button(@"Dismiss").cancelStyle();
++        make.title(title).message(message).button(@"关闭").cancelStyle();
+     } showFrom:viewController];
+ }
+ 
+diff --git a/Classes/Utility/FLEXUtility.m b/Classes/Utility/FLEXUtility.m
+--- a/Classes/Utility/FLEXUtility.m
++++ b/Classes/Utility/FLEXUtility.m
+@@ -159,7 +159,7 @@
+ }
+ 
+ + (NSString *)detailDescriptionForView:(UIView *)view {
+-    return [NSString stringWithFormat:@"frame %@", [self stringForCGRect:view.frame]];
++    return [NSString stringWithFormat:@"位置与尺寸 %@ ", [self stringForCGRect:view.frame]];
+ }
+ 
+ + (UIImage *)circularImageWithColor:(UIColor *)color radius:(CGFloat)radius {
+diff --git a/Classes/Utility/Keyboard/FLEXKeyboardHelpViewController.m b/Classes/Utility/Keyboard/FLEXKeyboardHelpViewController.m
+--- a/Classes/Utility/Keyboard/FLEXKeyboardHelpViewController.m
++++ b/Classes/Utility/Keyboard/FLEXKeyboardHelpViewController.m
+@@ -31,7 +31,7 @@
+     self.textView.font = [UIFont boldSystemFontOfSize:14.0];
+     self.navigationController.navigationBar.barStyle = UIBarStyleBlack;
+     
+-    self.title = @"Simulator Shortcuts";
++    self.title = @"模拟器快捷键";
+     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(donePressed:)];
+ }
+ 
+diff --git a/Classes/Utility/Runtime/FLEXRuntimeUtility.m b/Classes/Utility/Runtime/FLEXRuntimeUtility.m
+--- a/Classes/Utility/Runtime/FLEXRuntimeUtility.m
++++ b/Classes/Utility/Runtime/FLEXRuntimeUtility.m
+@@ -828,7 +828,7 @@
+             const char *nameStart = encodingCString + 1;
+             // For anonymous structs
+             if (nameStart[0] == FLEXTypeEncodingUnknown) {
+-                return @"anonymous struct";
++                return @"匿名结构体";
+             } else {
+                 NSString *const structName = [encodingString
+                     substringWithRange:NSMakeRange(nameStart - encodingCString, equals - nameStart)
+diff --git a/Classes/Utility/Runtime/Objc/Reflection/FLEXBlockDescription.m b/Classes/Utility/Runtime/Objc/Reflection/FLEXBlockDescription.m
+--- a/Classes/Utility/Runtime/Objc/Reflection/FLEXBlockDescription.m
++++ b/Classes/Utility/Runtime/Objc/Reflection/FLEXBlockDescription.m
+@@ -75,7 +75,7 @@
+         }
+         
+         NSMutableString *summary = [NSMutableString stringWithFormat:
+-            @"Type signature: %@\nSize: %@\nIs global: %@\nHas constructor: %@\nIs stret: %@",
++            @"类型签名：%@\n大小：%@\n是否全局：%@\n是否具有构造函数：%@\n是否采用 stret：%@",
+             self.signatureString ?: @"nil", @(self.size),
+             @((BOOL)(_flags & FLEXBlockOptionIsGlobal)),
+             @((BOOL)(_flags & FLEXBlockOptionHasCtor)),
+@@ -83,7 +83,7 @@
+         ];
+         
+         if (!self.signature) {
+-            [summary appendFormat:@"\nNumber of arguments: %@", @(self.signature.numberOfArguments)];
++            [summary appendFormat:@"\n参数数量：%@ ", @(self.signature.numberOfArguments)];
+         }
+         
+         _summary = summary.copy;
+diff --git a/Classes/Utility/Runtime/Objc/Reflection/FLEXIvar.m b/Classes/Utility/Runtime/Objc/Reflection/FLEXIvar.m
+--- a/Classes/Utility/Runtime/Objc/Reflection/FLEXIvar.m
++++ b/Classes/Utility/Runtime/Objc/Reflection/FLEXIvar.m
+@@ -72,11 +72,11 @@
+     if (_typeEncoding.length) {
+         _type = (FLEXTypeEncoding)[_typeEncoding characterAtIndex:0];
+         FLEXGetSizeAndAlignment(_typeEncoding.UTF8String, &_size, nil);
+-        sizeForDetails = [@(_size).stringValue stringByAppendingString:@" bytes"];
++        sizeForDetails = [@(_size).stringValue stringByAppendingString:@" 字节"];
+     } else {
+         _type = FLEXTypeEncodingNull;
+-        typeForDetails = @"no type info";
++        typeForDetails = @"无类型信息";
+-        sizeForDetails = @"unknown size";
++        sizeForDetails = @"大小未知";
+     }
+ 
+     Dl_info exeInfo;
+@@ -85,7 +85,7 @@
+     }
+ 
+     _details = [NSString stringWithFormat:
+-        @"%@, offset %@  —  %@",
++        @"%@，偏移量 %@ — %@",
+         sizeForDetails, @(_offset), typeForDetails
+     ];
+ }
+diff --git a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
+--- a/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
++++ b/Classes/ViewHierarchy/FLEXImagePreviewViewController.m
+@@ -43,7 +43,7 @@
+     
+     self = [super init];
+     if (self) {
+-        self.title = @"Preview";
++        self.title = @"预览";
+         self.image = image;
+         _backgroundColors = @[FLEXResources.checkerPatternColor, UIColor.whiteColor, UIColor.blackColor];
+     }
+@@ -137,10 +137,10 @@
+     
+     if (!canSaveToCameraRoll && !didShowWarning) {
+         didShowWarning = YES;
+-        NSString *msg = @"Add 'NSPhotoLibraryUsageDescription' to this app's Info.plist to save images.";
++        NSString *msg = @"保存图片需要在此应用的 Info.plist 中添加 NSPhotoLibraryUsageDescription。";
+         [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-            make.title(@"Reminder").message(msg);
++            make.title(@"提示").message(msg);
+-            make.button(@"OK").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"确定").handler(^(NSArray<NSString *> *strings) {
+                 [self presentViewController:activityVC animated:YES completion:nil];
+             });
+         } showFrom:self];
+diff --git a/Classes/ViewHierarchy/SnapshotExplorer/FHSView.m b/Classes/ViewHierarchy/SnapshotExplorer/FHSView.m
+--- a/Classes/ViewHierarchy/SnapshotExplorer/FHSView.m
++++ b/Classes/ViewHierarchy/SnapshotExplorer/FHSView.m
+@@ -30,7 +30,7 @@
+         if (controller) {
+             _important = YES;
+             _title = [NSString stringWithFormat:
+-                @"%@ (for %@)",
++                @"%@（对应 %@）",
+                 NSStringFromClass([controller class]),
+                 NSStringFromClass([view class])
+             ];
+diff --git a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
+--- a/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
++++ b/Classes/ViewHierarchy/SnapshotExplorer/FHSViewController.m
+@@ -82,7 +82,7 @@
+ - (void)refreshSnapshotView {
+     // Alert view to block interaction while we load everything
+     UIAlertController *loading = [FLEXAlert makeAlert:^(FLEXAlert *make) {
+-        make.title(@"Please Wait").message(@"Generating snapshot…");
++        make.title(@"请稍候").message(@"正在生成快照…");
+     }];
+     [self presentViewController:loading animated:YES completion:^{
+         self.snapshots = [self.views flex_mapped:^id(FHSView *view, NSUInteger idx) {
+@@ -208,10 +208,10 @@
+ - (void)didPressOptionsButton:(UIBarButtonItem *)sender {
+     [FLEXAlert makeSheet:^(FLEXAlert *make) {
+         if (self.selectedView) {
+-            make.button(@"Hide selected view").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"隐藏选中视图").handler(^(NSArray<NSString *> *strings) {
+                 [self.snapshotView hideView:[self snapshotForView:self.selectedView]];
+             });
+-            make.button(@"Hide headers for views like this").handler(^(NSArray<NSString *> *strings) {
++            make.button(@"隐藏此类视图的标题").handler(^(NSArray<NSString *> *strings) {
+                 Class cls = [self.selectedView class];
+                 if (![self.forceHideHeaders containsObject:cls]) {
+                     [self.forceHideHeaders addObject:[self.selectedView class]];
+@@ -219,14 +219,14 @@
+                 }
+             });
+         }
+-        make.title(@"Options");
++        make.title(@"选项");
+-        make.button(@"Toggle headers").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"切换标题显示").handler(^(NSArray<NSString *> *strings) {
+             [self.snapshotView toggleShowHeaders];
+         });
+-        make.button(@"Toggle outlines").handler(^(NSArray<NSString *> *strings) {
++        make.button(@"切换轮廓显示").handler(^(NSArray<NSString *> *strings) {
+             [self.snapshotView toggleShowBorders];
+         });
+-        make.button(@"Cancel").cancelStyle();
++        make.button(@"取消").cancelStyle();
+     } showFrom:self source:sender];
+ }
+ 
+diff --git a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
+--- a/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
++++ b/Classes/ViewHierarchy/TreeExplorer/FLEXHierarchyTableViewController.m
+@@ -59,7 +59,7 @@
+         self.viewsAtTap = viewsAtTap;
+         self.selectedView = selectedView;
+         
+-        self.title = @"View Hierarchy Tree";
++        self.title = @"视图层级树";
+     }
+ 
+     return self;
+@@ -87,7 +87,7 @@
+     self.automaticallyShowsSearchBarCancelButton = NO;
+     if (self.showScopeBar) {
+         self.searchController.searchBar.showsScopeBar = YES;
+-        self.searchController.searchBar.scopeButtonTitles = @[@"Full Hierarchy", @"Views at Tap"];
++        self.searchController.searchBar.scopeButtonTitles = @[@"完整层级", @"点选位置的视图"];
+         self.selectedScope = FLEXHierarchyScopeViewsAtTap;
+     }
+     
