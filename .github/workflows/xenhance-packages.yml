@@ -60,6 +60,7 @@ jobs:
             cp "$src" "$out/"
             xcrun lipo "$out/$lib" -verify_arch arm64
           done
+          python3 deps/flex/localization/verify-binary.py "$out/libbhFLEX.dylib"
           bundle='layout/Library/Application Support/BHT/BHTwitter.bundle'
           test -s "$bundle/zh_CN.lproj/Localizable.strings"
           ditto "$bundle" "$out/BHTwitter.bundle"
@@ -89,6 +90,12 @@ jobs:
             if [[ "$arch" == 'iphoneos-arm64' ]]; then
               dpkg-deb --info "$package"
               dpkg-deb --contents "$package"
+              check_dir="$(mktemp -d)"
+              dpkg-deb -x "$package" "$check_dir"
+              flex_binary="$(find "$check_dir" -type f -name libbhFLEX.dylib -print -quit)"
+              test -n "$flex_binary"
+              python3 deps/flex/localization/verify-binary.py "$flex_binary"
+              rm -rf "$check_dir"
               cp "$package" "$out/"
             fi
           done

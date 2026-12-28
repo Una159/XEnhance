@@ -97,6 +97,11 @@ runs:
           main/deps/ffmpeg-kit-next/build
         key: ${{ steps.ffmpeg-key.outputs.key }}
 
+    - name: Apply Simplified Chinese FLEX localization
+      shell: bash
+      working-directory: main
+      run: bash deps/flex/localization/apply.sh
+
     - name: Run Build Tests
       shell: bash
       working-directory: main

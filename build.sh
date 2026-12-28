@@ -134,6 +134,9 @@ clean_tree() {
   if [[ -f Makefile ]]; then make clean || true; fi
 }
 
+# The bundled FLEX is always built from the localized source.
+bash "$SCRIPT_DIR/deps/flex/localization/apply.sh"
+
 # The ffmpeg stack is built from source, not tracked.
 if [[ ! -f "$SCRIPT_DIR/deps/ffmpeg-kit-next/build/lib/libffmpegkit.a" ]]; then
   say "ffmpeg libraries not found; building them from source (this takes a while)."
