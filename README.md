@@ -11,7 +11,6 @@
 - 界面与交互个性化
 - 简体中文本地化
 - 媒体操作与体验优化
-- 可选的本地诊断
 
 [构建记录](https://github.com/Una159/XEnhance/actions) · [问题反馈](https://github.com/Una159/XEnhance/issues)
 
@@ -22,7 +21,6 @@ An independently maintained fork of NeoFreeBird focused on interface customizati
 - Interface and interaction customization
 - Simplified Chinese localization
 - Media experience refinements
-- Optional local diagnostics
 
 [Builds](https://github.com/Una159/XEnhance/actions) · [Issues](https://github.com/Una159/XEnhance/issues)
 

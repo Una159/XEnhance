@@ -1,51 +1,32 @@
 #import "ImmersivePlayer.h"
-#import "../MediaDownloads/InlineVideoDownload.h"
 
 // MARK: - Immersive Player Timestamp
 
 %hook _TtC14T1TwitterSwift17VideoControlsView
 
 - (void)layoutSubviews {
-    NFBRestoreInlineVideoDownload((UIView*)self);
     BHTRestoreVideoTimestamp((UIView*)self);
     %orig;
     BHTUpdateDimVideoControls((UIView*)self);
-    NFBUpdateFullscreenVideoDownload((UIView*)self);
 }
 
 - (void)didMoveToSuperview {
     BHTRestoreVideoTimestamp((UIView*)self);
     %orig;
     BHTUpdateDimVideoControls((UIView*)self);
-    NFBUpdateFullscreenVideoDownload((UIView*)self);
 }
 
 - (void)didMoveToWindow {
     BHTRestoreVideoTimestamp((UIView*)self);
     %orig;
     BHTUpdateDimVideoControls((UIView*)self);
-    NFBUpdateFullscreenVideoDownload((UIView*)self);
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection*)previousTraits {
     %orig;
     BHTUpdateDimVideoControls((UIView*)self);
-    NFBUpdateFullscreenVideoDownload((UIView*)self);
 }
 
-%end
-
-// The settings/More menu may be hosted by the outer bottom bar instead of
-// VideoControlsView. Keep its native actions, including the native download.
-%hook _TtC14T1TwitterSwift17BottomBarControls
-- (void)layoutSubviews {
-    %orig;
-    NFBUpdateFullscreenPrimaryMenu((UIView*)self);
-}
-- (void)didMoveToWindow {
-    %orig;
-    NFBUpdateFullscreenPrimaryMenu((UIView*)self);
-}
 %end
 
 %hook _TtC14T1TwitterSwift24ImmersivePiPDropZoneView
@@ -153,14 +134,8 @@
 
 %hook _TtC14T1TwitterSwift17ImmersiveCardView
 
-- (void)layoutSubviews {
-    %orig;
-    NFBUpdateImmersiveCardDownload((UIView*)self);
-}
-
 - (void)didMoveToWindow {
     %orig;
-    NFBUpdateImmersiveCardDownload((UIView*)self);
 
     if (!self.window || objc_getAssociatedObject(self, kBHTTwoFingerTapKey)) {
         return;
