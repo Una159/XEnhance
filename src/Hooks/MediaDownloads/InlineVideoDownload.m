@@ -106,18 +106,14 @@ static NSArray* NFBInlineVideos(UIView* row);
 
 @implementation XEnhanceVideoRowAction
 + (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
-                     overrideButtonSize:(id)overrideSize
+                     overrideButtonSize:(CGSize)overrideSize
                                 account:(id)account {
-    if ([overrideSize isKindOfClass:NSValue.class] &&
-        strcmp([(NSValue*)overrideSize objCType], @encode(CGSize)) == 0) {
-        CGSize size = [(NSValue*)overrideSize CGSizeValue];
-        if (size.width >= 8 && size.height >= 8 && size.width <= 40 && size.height <= 40)
-            return size;
-    }
+    if (NFBInlineSymbolSizeFits(overrideSize.width, overrideSize.height))
+        return overrideSize;
     return CGSizeMake(19, 19);
 }
 - (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
-                     overrideButtonSize:(id)overrideSize
+                     overrideButtonSize:(CGSize)overrideSize
                                 account:(id)account {
     return [self.class buttonImageSizeUsingViewModel:model
                                              options:options
@@ -178,9 +174,13 @@ static NSArray* NFBInlineVideos(UIView* row);
                                  account:(id)account {
     if ((self = [self initWithFrame:CGRectZero])) {
         self.inlineActionType = type;
+        CGSize requestedSize = CGSizeZero;
+        if ([size isKindOfClass:NSValue.class] &&
+            strcmp([(NSValue*)size objCType], @encode(CGSize)) == 0)
+            requestedSize = [(NSValue*)size CGSizeValue];
         CGSize symbol = [self.class buttonImageSizeUsingViewModel:nil
                                                           options:options
-                                               overrideButtonSize:size
+                                               overrideButtonSize:requestedSize
                                                           account:account];
         self.symbolSide = MIN(symbol.width, symbol.height);
         [self xenhanceRefreshImage];

@@ -3,6 +3,12 @@
 #include <stdio.h>
 
 int main(void) {
+    assert(NFBInlineSymbolSizeFits(19, 19));
+    assert(NFBInlineSymbolSizeFits(8, 40));
+    assert(!NFBInlineSymbolSizeFits(0, 0));
+    assert(!NFBInlineSymbolSizeFits(20, 41));
+    assert(!NFBInlineSymbolSizeFits(NAN, 19));
+    assert(!NFBInlineSymbolSizeFits(19, INFINITY));
     size_t slot = 0;
     assert(NFBInlineInsertionIndex(5, 3, 4, &slot) && slot == 4);
     assert(NFBInlineInsertionIndex(5, 1, 0, &slot) && slot == 1);

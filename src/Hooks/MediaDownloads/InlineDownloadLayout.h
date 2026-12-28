@@ -3,6 +3,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+// Keep symbol sizes finite and within the supported icon size range.
+static inline bool NFBInlineSymbolSizeFits(double width, double height) {
+    return isfinite(width) && isfinite(height) && width >= 8 && height >= 8 && width <= 40 && height <= 40;
+}
+
 // Missing anchors use count. Work in the host's logical action order.
 static inline bool NFBInlineInsertionIndex(size_t count, size_t bookmark, size_t share, size_t* index) {
     if (!index || (share >= count && bookmark >= count))
