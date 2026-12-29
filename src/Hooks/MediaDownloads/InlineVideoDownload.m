@@ -6,6 +6,8 @@
 #import "DownloadInlineButton.h"
 #import "InlineDownloadLayout.h"
 
+static const CGFloat NFBVideoDownloadIconSize = 16.0;
+
 static char NFBInlineDownloadButtonKey;
 static char NFBInlineDownloadHandlerKey;
 static char NFBInlineLayoutKey;
@@ -115,7 +117,7 @@ static NSArray* NFBInlineVideos(UIView* row);
                                              account:account];
 }
 + (UIImage*)_t1_imageNamed:(NSString*)name fitSize:(CGSize)size fillColor:(UIColor*)color {
-    CGFloat side = MAX(8, MIN(40, MIN(size.width, size.height)));
+    CGFloat side = MAX(8, MIN(NFBVideoDownloadIconSize, MIN(size.width, size.height)));
     UIImage* image = [UIImage systemImageNamed:@"arrow.down"
                              withConfiguration:
                                  [UIImageSymbolConfiguration configurationWithPointSize:side
@@ -144,7 +146,7 @@ static NSArray* NFBInlineVideos(UIView* row);
     return 1;
 }
 - (void)xenhanceRefreshImage {
-    UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:self.symbolSide
+    UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:MIN(self.symbolSide, NFBVideoDownloadIconSize)
                                                                                          weight:UIImageSymbolWeightMedium];
     [self setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
 }
@@ -208,7 +210,8 @@ static NSArray* NFBInlineVideos(UIView* row);
                       size.height > 0 ? MIN(size.height, preferred.height) : preferred.height);
 }
 - (CGRect)imageRectForContentRect:(CGRect)rect {
-    CGFloat side = MAX(0, MIN(self.symbolSide, MIN(rect.size.width, rect.size.height)));
+    CGFloat side = MAX(0, MIN(MIN(self.symbolSide, NFBVideoDownloadIconSize),
+                              MIN(rect.size.width, rect.size.height)));
     return CGRectMake(CGRectGetMidX(rect) - side / 2, CGRectGetMidY(rect) - side / 2, side, side);
 }
 - (NSArray*)xenhanceCurrentMedia {
@@ -421,7 +424,7 @@ static UIButton* NFBDownloadButton(UIView* owner) {
     UIButton* button = objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey);
     if (!button) {
         button = [UIButton buttonWithType:UIButtonTypeSystem];
-        UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightSemibold];
         [button setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
         button.accessibilityIdentifier = @"XEnhance.InlineVideoDownload";
         button.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
