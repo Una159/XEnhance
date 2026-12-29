@@ -74,5 +74,33 @@ int main(void) {
     assert(out.x==51 && out.width==44);
     const NFBInlineRect shortRow = {0,0,440,20};
     assert(!NFBFindAdjacentDownloadSlot(shortRow,postActions,6,postActions[5],false,&out));
+    // Compact row, measured bookmark and synthetic neighboring actions.
+    const NFBInlineRect strip = {0,0,366.667,18.667};
+    NFBInlineRect compact[] = {{-6,-4,68,24.667},{90,-4,68,24.667},
+        {186,-4,68,24.667},{282,-4,30.667,24.667},{342,-4,30.667,24.667}};
+    assert(!NFBFindAdjacentDownloadSlot(strip,compact,5,compact[4],false,&out));
+    assert(NFBPlanExpandedActions(strip,compact,5,4,expanded));
+    assert(expanded[4].y==0 && expanded[4].height==strip.height);
+    assert(expanded[4].x>expanded[3].x && expanded[4].x<expanded[5].x);
+    for(size_t i=0;i<6;i++) {
+        for(size_t j=i+1;j<6;j++) assert(!NFBInlineRectIntersects(expanded[i],expanded[j]));
+        if(i==4) continue;
+        NFBInlineRect before=compact[i<4?i:i-1];
+        assert(expanded[i].y==before.y && expanded[i].width==before.width &&
+               expanded[i].height==before.height);
+    }
+    // Bookmark hidden, share shifts inward. No reflow needed.
+    NFBInlineRect four[] = {{0,0,60,18.667},{100,0,60,18.667},
+                             {200,0,60,18.667},{303,-4,30.667,24.667}};
+    assert(NFBFindAdjacentDownloadSlot(strip,four,4,four[3],false,&out));
+    assert(out.x>=260 && out.x+out.width<=303 && out.height==strip.height);
+    assert(NFBPlanExpandedActions(strip,four,4,3,expanded));
+    assert(NFBPlanExpandedActions(strip,compact,5,1,expanded));
+    compact[3].y=-10;
+    assert(!NFBPlanExpandedActions(strip,compact,5,4,expanded));
+    compact[3].y=-4;
+    NFBInlineRect tiny={0,0,366.667,17};
+    assert(!NFBPlanExpandedActions(tiny,compact,5,4,expanded));
+    assert(!NFBFindAdjacentDownloadSlot(tiny,four,4,four[3],false,&out));
     puts("Inline download layout tests passed.");
 }

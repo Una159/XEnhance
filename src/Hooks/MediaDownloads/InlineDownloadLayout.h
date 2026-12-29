@@ -66,14 +66,23 @@ static inline bool NFBFindInlineDownloadSlot(NFBInlineRect bounds, const NFBInli
     return false;
 }
 
+// Compact rows can be only an icon tall. Keep the new frame inside the
+// visible strip, while preserving native padding outside that strip.
+static inline bool NFBInlineVerticalFit(NFBInlineRect bounds, NFBInlineRect item) {
+    const double mid = item.y + item.height / 2;
+    return mid >= bounds.y && mid <= bounds.y + bounds.height &&
+           item.y >= bounds.y - 6.001 && item.y + item.height <= bounds.y + bounds.height + 6.001;
+}
+
 // Fit the plugin's own action next to an already measured native action.
 // Only use existing empty space: native hit regions stay exactly where they are.
 static inline bool NFBFindAdjacentDownloadSlot(NFBInlineRect bounds, const NFBInlineRect* occupied,
                                                size_t count, NFBInlineRect anchor, bool rtl,
                                                NFBInlineRect* result) {
     if (!result || !occupied || !count || count > 12 || !NFBInlineRectValid(bounds) ||
-        !NFBInlineRectValid(anchor) || bounds.width < 32 || bounds.height < 24 ||
-        bounds.width > 2000 || !NFBInlineRectIntersects(bounds, anchor))
+        !NFBInlineRectValid(anchor) || bounds.width < 32 || bounds.height < 18 ||
+        bounds.width > 2000 || !NFBInlineRectIntersects(bounds, anchor) ||
+        !NFBInlineVerticalFit(bounds, anchor))
         return false;
     for (size_t i = 0; i < count; ++i)
         if (!NFBInlineRectValid(occupied[i]))
@@ -112,7 +121,16 @@ static inline bool NFBFindAdjacentDownloadSlot(NFBInlineRect bounds, const NFBIn
 static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineRect* actions,
                                           size_t count, size_t insertion, NFBInlineRect* output) {
     if (!output || !actions || !NFBInlineRectValid(bounds) || count < 2 || count > 12 ||
-        insertion > count || bounds.height < 24 || bounds.width > 2000)
+        insertion > count || bounds.height < 18 || bounds.width > 2000)
+        return false;
+    // Count existing outer padding only at the edges where it was measured.
+    if (!NFBInlineRectValid(actions[0]) || !NFBInlineRectValid(actions[count - 1]))
+        return false;
+    const double leftPad = fmax(0, bounds.x - actions[0].x);
+    const double rightPad = fmax(0, actions[count - 1].x + actions[count - 1].width -
+                                    (bounds.x + bounds.width));
+    if (leftPad > 6.001 || rightPad > 6.001 || (leftPad && !insertion) ||
+        (rightPad && insertion == count))
         return false;
     const double buttonWidth = 44;
     double total = buttonWidth;
@@ -120,9 +138,8 @@ static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineR
     const double centerY = actions[0].y + actions[0].height / 2;
     for (size_t i = 0; i < count; ++i) {
         const NFBInlineRect native = actions[i];
-        if (!NFBInlineRectValid(native) || native.y < bounds.y ||
-            native.y + native.height > bounds.y + bounds.height ||
-            native.x < bounds.x || native.x + native.width > bounds.x + bounds.width ||
+        if (!NFBInlineRectValid(native) || !NFBInlineVerticalFit(bounds, native) ||
+            !NFBInlineRectIntersects(bounds, native) ||
             fabs(native.y + native.height / 2 - centerY) > 12 ||
             (i && native.x < actions[i - 1].x + actions[i - 1].width))
             return false;
@@ -131,11 +148,11 @@ static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineR
     }
     // Reflow is not permission to shrink original hit targets. If the user
     // elects to remove an action, remeasure the resulting row separately.
-    const double freeWidth = bounds.width - total;
-    if (buttonHeight < 24 || freeWidth < 0.5 * count)
+    const double freeWidth = bounds.width + leftPad + rightPad - total;
+    if (buttonHeight < 18 || freeWidth < 0.5 * count)
         return false;
     const double gap = freeWidth / count;
-    double cursor = bounds.x;
+    double cursor = bounds.x - leftPad;
     for (size_t i = 0; i <= count; ++i) {
         if (i == insertion) {
             const double y = fmin(fmax(centerY - buttonHeight / 2, bounds.y),
