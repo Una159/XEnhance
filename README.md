@@ -1,29 +1,31 @@
 # XEnhance
 
-**X / Twitter · iOS 体验增强**
+**iOS enhancement for X (Twitter)**
 
-[简体中文](#简体中文) · [English](#english)
+[简体中文](#简体中文) · [English](#english) · [Actions](https://github.com/Una159/XEnhance/actions)
 
 ## 简体中文
 
-基于 NeoFreeBird 的独立维护项目，专注界面定制、中文本地化、媒体体验及插件设置。
+XEnhance 是基于 NeoFreeBird 独立维护的 iOS 开源增强项目，专注于界面个性化、媒体体验和简体中文本地化。
 
-- 界面与交互个性化
-- 简体中文本地化
-- 媒体操作与体验优化
+- 界面与交互定制
+- 媒体静默下载与画质优选
+- 插件设置及内置 FLEX 简体中文支持
 
 [构建记录](https://github.com/Una159/XEnhance/actions) · [问题反馈](https://github.com/Una159/XEnhance/issues)
 
 ## English
 
-An independently maintained fork of NeoFreeBird focused on interface customization, Simplified Chinese localization, media experience, and extension settings.
+XEnhance is an independently maintained open-source iOS enhancement project based on NeoFreeBird, focusing on interface customization, media experience, and Simplified Chinese localization.
 
 - Interface and interaction customization
-- Simplified Chinese localization
-- Media experience refinements
+- Silent media downloads and quality selection
+- Simplified Chinese support for settings and the bundled FLEX interface
 
-[Builds](https://github.com/Una159/XEnhance/actions) · [Issues](https://github.com/Una159/XEnhance/issues)
+[Build history](https://github.com/Una159/XEnhance/actions) · [Issue tracker](https://github.com/Una159/XEnhance/issues)
 
----
+## License
 
-Based on [NeoFreeBird](https://github.com/NeoFreeBird/app) and the BHTwitter project. Original authors and contributors retain their attribution. This is not an official X product. The original license is preserved: [GPL-3.0](LICENSE). Third-party components retain their respective licenses.
+Based on [NeoFreeBird](https://github.com/NeoFreeBird/app), with credit to BHTwitter and their contributors. FLEX is maintained by [FLEXTool](https://github.com/FLEXTool/FLEX).
+
+Licensed under [GPL-3.0](LICENSE). Third-party components retain their own licenses. XEnhance is not affiliated with X Corp.
