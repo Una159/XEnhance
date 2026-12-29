@@ -128,7 +128,7 @@ static inline bool NFBPlanExpandedActions(NFBInlineRect bounds, const NFBInlineR
         return false;
     const double leftPad = fmax(0, bounds.x - actions[0].x);
     const double rightPad = fmax(0, actions[count - 1].x + actions[count - 1].width -
-                                    (bounds.x + bounds.width));
+                                        (bounds.x + bounds.width));
     if (leftPad > 6.001 || rightPad > 6.001 || (leftPad && !insertion) ||
         (rightPad && insertion == count))
         return false;
