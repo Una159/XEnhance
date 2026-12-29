@@ -370,10 +370,37 @@ static BOOL NFBIsVisibleInRow(UIView* view, UIView* row) {
     return frame.size.width > 0 && frame.size.height > 0 && CGRectIntersectsRect(row.bounds, frame);
 }
 
-static BOOL NFBStartDownload(UIView* owner) {
+static BOOL NFBMatchesInlineMedia(NSArray* bound, NSArray* live) {
+    if (!bound.count || bound.count != live.count)
+        return NO;
+    for (NSUInteger i = 0; i < live.count; i++) {
+        TFSTwitterEntityMedia* previous = bound[i];
+        TFSTwitterEntityMedia* current = live[i];
+        if (previous == current)
+            continue;
+        if (previous.mediaType != current.mediaType)
+            return NO;
+        // A refreshed model can wrap the same video in a new entity.
+        NSMutableSet* urls = [NSMutableSet new];
+        for (TFSTwitterEntityMediaVideoVariant* variant in previous.videoInfo.variants)
+            if (variant.url.length)
+                [urls addObject:variant.url];
+        BOOL matched = NO;
+        for (TFSTwitterEntityMediaVideoVariant* variant in current.videoInfo.variants) {
+            if (variant.url.length && [urls containsObject:variant.url]) {
+                matched = YES;
+                break;
+            }
+        }
+        if (!matched)
+            return NO;
+    }
+    return YES;
+}
+
+static BOOL NFBStartDownload(UIView* owner, NSArray* media) {
     if (![BHTSettings boolForKey:@"download_videos"] || !owner.window)
         return NO;
-    NSArray* media = NFBInlineVideos(owner);
     if (!media.count)
         return NO;
     DownloadInlineButton* handler = objc_getAssociatedObject(owner, &NFBInlineDownloadHandlerKey);
@@ -420,25 +447,57 @@ void NFBRestoreInlineVideoDownload(UIView* row) {
     NFBRevertRowTransform(row);
 }
 
+@interface NFBInlineTapButton : UIButton
+@property (nonatomic, weak) UIView* rowOwner;
+@property (nonatomic, copy) NSArray* pressedMedia;
+@end
+
+@implementation NFBInlineTapButton
+- (void)inlinePress {
+    self.pressedMedia = objc_getAssociatedObject(self.rowOwner, &NFBInlineRowMediaKey);
+    NSLog(@"[XEnhance] inline touch down");
+}
+
+- (void)inlineCancel {
+    self.pressedMedia = nil;
+    NSLog(@"[XEnhance] inline touch cancelled");
+}
+
+- (void)inlineActivate {
+    UIView* row = self.rowOwner;
+    NSArray* pressed = self.pressedMedia;
+    self.pressedMedia = nil;
+    if (!row.window || ![self isDescendantOfView:row] || self.hidden || !self.enabled)
+        return;
+    NSArray* bound = objc_getAssociatedObject(row, &NFBInlineRowMediaKey);
+    NSArray* live = NFBInlineVideos(row);
+    if (!NFBMatchesInlineMedia(bound, live) || (pressed && !NFBMatchesInlineMedia(pressed, live))) {
+        NSLog(@"[XEnhance] inline media binding changed");
+        [row setNeedsLayout];
+        return;
+    }
+    if (NFBStartDownload(row, live))
+        NSLog(@"[XEnhance] inline dispatched");
+}
+@end
+
 static UIButton* NFBDownloadButton(UIView* owner) {
     UIButton* button = objc_getAssociatedObject(owner, &NFBInlineDownloadButtonKey);
     if (!button) {
-        button = [UIButton buttonWithType:UIButtonTypeSystem];
+        NFBInlineTapButton* control = [[NFBInlineTapButton alloc] initWithFrame:CGRectZero];
+        control.rowOwner = owner;
+        [control addTarget:control action:@selector(inlinePress) forControlEvents:UIControlEventTouchDown];
+        [control addTarget:control action:@selector(inlineCancel) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
+        [control addTarget:control action:@selector(inlineActivate) forControlEvents:UIControlEventTouchUpInside];
+        button = control;
         UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightSemibold];
         [button setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
         button.accessibilityIdentifier = @"XEnhance.InlineVideoDownload";
         button.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
-        __weak UIView* weakOwner = owner;
-        [button addAction:[UIAction actionWithHandler:^(__unused UIAction* action) {
-                    UIView* current = weakOwner;
-                    if (!current.window) return;
-                    NSArray* bound = objc_getAssociatedObject(current, &NFBInlineRowMediaKey);
-                    if (bound.count && [NFBInlineVideos(current) isEqualToArray:bound])
-                        NFBStartDownload(current);
-                }]
-            forControlEvents:UIControlEventTouchUpInside];
         objc_setAssociatedObject(owner, &NFBInlineDownloadButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    button.enabled = YES;
+    button.userInteractionEnabled = YES;
     return button;
 }
 
