@@ -19,7 +19,8 @@ XEnhance 是面向 iOS 平台 X 客户端的独立维护分支，基于 NeoFreeB
 
 ### 维护与兼容性
 
-- 当前维护分支为 `v7`。
+- 当前维护分支为 `v7`，开发版本为 `7.5.1`。
+- 当前客户端兼容性验证目标：X iOS `12.55`。此版本仍需重新构建及真机验证。
 - 以真实客户端环境中的行为作为兼容性依据。
 - 问题反馈请附上客户端版本、iOS 版本、复现情况，以及必要的崩溃日志。请勿提交账号或其他敏感信息。
 
@@ -38,7 +39,8 @@ XEnhance is an independently maintained iOS enhancement project based on NeoFree
 
 ### Maintenance and compatibility
 
-- The active development branch is `v7`.
+- The active development branch is `v7`, with development version `7.5.1`.
+- Current client compatibility test target: X for iOS `12.55`. A new build and on-device validation are pending.
 - Compatibility is assessed against observed behavior on actual client versions.
 - When reporting an issue, include the client version, iOS version, relevant symptoms, and crash logs where available. Redact sensitive information.
 
