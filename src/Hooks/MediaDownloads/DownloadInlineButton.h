@@ -15,6 +15,8 @@ NS_ASSUME_NONNULL_BEGIN
 // inline action-bar button; now driven from the tweet overflow (3-dot) menu.
 @interface DownloadInlineButton : NSObject
 
+- (void)downloadInlineBatch:(NSArray*)media;
+- (void)downloadInlineMedia:(id)media audioOnly:(BOOL)audioOnly;
 - (void)presentInlineOptions:(NSArray*)mediaEntities;
 - (void)presentDownloadOptionsForMediaEntities:(NSArray*)mediaEntities;
 
