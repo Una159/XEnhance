@@ -100,6 +100,8 @@ static NSArray* NFBInlineVideos(UIView* row);
 - (void)xenhanceUpdateEnabled;
 @end
 
+static void NFBInstallNativeMenu(UIButton* button) API_AVAILABLE(ios(15.0));
+
 @implementation XEnhanceVideoRowAction
 + (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
                      overrideButtonSize:(CGSize)overrideSize
@@ -157,7 +159,11 @@ static NSArray* NFBInlineVideos(UIView* row);
         self.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
         self.isAccessibilityElement = YES;
         self.accessibilityTraits = UIAccessibilityTraitButton;
-        [self addTarget:self action:@selector(xenhanceTapped:) forControlEvents:UIControlEventTouchUpInside];
+        if (@available(iOS 15.0, *)) {
+            NFBInstallNativeMenu(self);
+        } else {
+            [self addTarget:self action:@selector(xenhanceTapped:) forControlEvents:UIControlEventTouchUpInside];
+        }
         [self xenhanceRefreshImage];
     }
     return self;
@@ -452,6 +458,69 @@ void NFBRestoreInlineVideoDownload(UIView* row) {
 @property (nonatomic, copy) NSArray* pressedMedia;
 @end
 
+static NSArray* NFBMenuMedia(UIButton* button) {
+    if (!button.window || button.hidden || !button.enabled || ![BHTSettings boolForKey:@"download_videos"])
+        return nil;
+    if ([button isKindOfClass:XEnhanceVideoRowAction.class])
+        return [(XEnhanceVideoRowAction*)button xenhanceCurrentMedia];
+    UIView* row = ((NFBInlineTapButton*)button).rowOwner;
+    if (!row || ![button isDescendantOfView:row]) return nil;
+    NSArray* live = NFBInlineVideos(row);
+    NSArray* bound = objc_getAssociatedObject(row, &NFBInlineRowMediaKey);
+    return NFBMatchesInlineMedia(bound, live) ? live : nil;
+}
+
+static void NFBInstallNativeMenu(UIButton* button) {
+    __weak UIButton* weakButton = button;
+    UIDeferredMenuElement* choices = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^complete)(NSArray<UIMenuElement*>*)) {
+        NSArray* snapshot = [NFBMenuMedia(weakButton) copy];
+        if (!snapshot.count) {
+            complete(@[]);
+            return;
+        }
+        [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+        NSMutableArray<UIMenuElement*>* items = [NSMutableArray new];
+        [snapshot enumerateObjectsUsingBlock:^(id item, NSUInteger index, BOOL* stop) {
+            (void)stop;
+            TFSTwitterEntityMedia* media = item;
+            NSMutableArray<UIMenuElement*>* actions = [NSMutableArray new];
+            for (NSUInteger kind = 0; kind < (media.mediaType == 3 ? 2u : 1u); kind++) {
+                BOOL audio = kind == 1;
+                UIImage* image = [UIImage systemImageNamed:audio ? @"waveform" : @"video"];
+                [actions addObject:[UIAction actionWithTitle:(audio ? @"下载音频" : @"下载视频")
+                                                       image:image
+                                                  identifier:nil
+                                                     handler:^(__unused UIAction* action) {
+                                                         NSArray* live = NFBMenuMedia(weakButton);
+                                                         if (!NFBMatchesInlineMedia(snapshot, live)) return;
+                                                         [[DownloadInlineButton new] downloadInlineMedia:live[index] audioOnly:audio];
+                                                     }]];
+            }
+            if (snapshot.count == 1)
+                [items addObjectsFromArray:actions];
+            else
+                [items addObject:[UIMenu menuWithTitle:[NSString stringWithFormat:@"视频 %lu", (unsigned long)(index + 1)] children:actions]];
+        }];
+        BOOL batch = snapshot.count > 1 && [BHTSettings boolForKey:@"download_all_videos"];
+        for (TFSTwitterEntityMedia* entity in snapshot)
+            if (entity.mediaType != 3) batch = NO;
+        if (batch) {
+            [items insertObject:[UIAction actionWithTitle:@"下载全部视频"
+                                                    image:[UIImage systemImageNamed:@"arrow.down.circle"]
+                                               identifier:nil
+                                                  handler:^(__unused UIAction* action) {
+                                                      NSArray* live = NFBMenuMedia(weakButton);
+                                                      if (NFBMatchesInlineMedia(snapshot, live))
+                                                          [[DownloadInlineButton new] downloadInlineBatch:live];
+                                                  }]
+                        atIndex:0];
+        }
+        complete(items);
+    }];
+    button.menu = [UIMenu menuWithTitle:@"" children:@[choices]];
+    button.showsMenuAsPrimaryAction = YES;
+}
+
 @implementation NFBInlineTapButton
 - (void)inlinePress {
     self.pressedMedia = objc_getAssociatedObject(self.rowOwner, &NFBInlineRowMediaKey);
@@ -486,9 +555,13 @@ static UIButton* NFBDownloadButton(UIView* owner) {
     if (!button) {
         NFBInlineTapButton* control = [[NFBInlineTapButton alloc] initWithFrame:CGRectZero];
         control.rowOwner = owner;
-        [control addTarget:control action:@selector(inlinePress) forControlEvents:UIControlEventTouchDown];
-        [control addTarget:control action:@selector(inlineCancel) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
-        [control addTarget:control action:@selector(inlineActivate) forControlEvents:UIControlEventTouchUpInside];
+        if (@available(iOS 15.0, *)) {
+            NFBInstallNativeMenu(control);
+        } else {
+            [control addTarget:control action:@selector(inlinePress) forControlEvents:UIControlEventTouchDown];
+            [control addTarget:control action:@selector(inlineCancel) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
+            [control addTarget:control action:@selector(inlineActivate) forControlEvents:UIControlEventTouchUpInside];
+        }
         button = control;
         UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightMedium];
         [button setImage:[[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forState:UIControlStateNormal];
