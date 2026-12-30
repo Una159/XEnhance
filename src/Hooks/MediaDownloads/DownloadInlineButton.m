@@ -225,22 +225,32 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
 #pragma mark - DownloadInlineButton
 @interface DownloadInlineButton ()
 @property (nonatomic, strong) NSUUID* optionsRequestID;
-- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu;
+- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu selection:(NSNumber*)selection;
 @end
 
 @implementation DownloadInlineButton
 
 #pragma mark - Download handler
 - (void)presentDownloadOptionsForMediaEntities:(NSArray*)mediaEntities {
-    [self presentOptions:mediaEntities inlineMenu:NO];
+    [self presentOptions:mediaEntities inlineMenu:NO selection:nil];
+}
+
+- (void)downloadInlineBatch:(NSArray*)media {
+    if (media.count > 1 && [BHTSettings boolForKey:@"download_videos"])
+        [self presentOptions:media inlineMenu:YES selection:@NO];
+}
+
+- (void)downloadInlineMedia:(id)media audioOnly:(BOOL)audioOnly {
+    if (media && [BHTSettings boolForKey:@"download_videos"])
+        [self presentOptions:@[media] inlineMenu:YES selection:@(audioOnly)];
 }
 
 - (void)presentInlineOptions:(NSArray*)mediaEntities {
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
-    [self presentOptions:mediaEntities inlineMenu:YES];
+    [self presentOptions:mediaEntities inlineMenu:YES selection:nil];
 }
 
-- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu {
+- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu selection:(NSNumber*)selection {
     @try {
         self.optionsRequestID = [NSUUID UUID];
         NSString* fallbackTitle = [[BHTBundle sharedBundle]
@@ -422,6 +432,31 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
             });
         };
 
+        void (^downloadAudio)(TFSTwitterEntityMedia*) = ^(TFSTwitterEntityMedia* media) {
+            NFBResolveAudio(media, ^(NSURL* url) {
+                if (!url) {
+                    finishDownload(NO, nil);
+                    return;
+                }
+                NFBMediaCandidate* input = NFBMP4Candidate(url);
+                if (!input) {
+                    finishDownload(NO, nil);
+                    return;
+                }
+                NSString* args = [NFBMediaCopyArguments(input) stringByAppendingString:@" -map 0:a:0 -vn -f mp4"];
+                ffmpegDownload(args, @"m4a", 0, nil);
+            });
+        };
+        if (selection && mediaEntities.count == 1) {
+            TFSTwitterEntityMedia* media = mediaEntities.firstObject;
+            if (selection.boolValue) {
+                if (media.mediaType == 3) downloadAudio(media);
+            } else {
+                downloadBestVideo(media, nil);
+            }
+            return;
+        }
+
         // MP4 resolutions come from the tweet. The HLS master playlist can
         // supply the remaining resolutions without opening any media segments.
         void (^buildVariantItems)(TFSTwitterEntityMedia*, void (^)(NSArray*)) = ^(
@@ -441,19 +476,7 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
                 TFNActionItem* audio = [objc_getClass("TFNActionItem") actionItemWithTitle:@"下载音频"
                                                                                  imageName:@"arrow_down_circle_stroke"
                                                                                     action:^{
-                                                                                        NFBResolveAudio(media, ^(NSURL* url) {
-                                                                                            if (!url) {
-                                                                                                finishDownload(NO, nil);
-                                                                                                return;
-                                                                                            }
-                                                                                            NFBMediaCandidate* input = NFBMP4Candidate(url);
-                                                                                            if (!input) {
-                                                                                                finishDownload(NO, nil);
-                                                                                                return;
-                                                                                            }
-                                                                                            NSString* args = [NFBMediaCopyArguments(input) stringByAppendingString:@" -map 0:a:0 -vn -f mp4"];
-                                                                                            ffmpegDownload(args, @"m4a", 0, nil);
-                                                                                        });
+                                                                                        downloadAudio(media);
                                                                                     }];
                 done(@[video, audio]);
                 return;
@@ -559,6 +582,7 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
             finishDownload(NO, nil);
             return;
         }
+        if (selection && (videoEntities.count != mediaEntities.count || ![BHTSettings boolForKey:@"download_all_videos"])) return;
         if (videoEntities.count > 1) {
             NSMutableArray* groups = [NSMutableArray new];
             [videoEntities enumerateObjectsUsingBlock:^(TFSTwitterEntityMedia* media,
@@ -588,6 +612,38 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
             }
             if (allVideos && [BHTSettings boolForKey:@"download_all_videos"]) {
                 NSArray<TFSTwitterEntityMedia*>* queue = videoEntities.copy;
+                void (^runQueue)(void) = ^{
+                    __block void (^downloadNext)(NSUInteger);
+                    downloadNext = ^(NSUInteger idx) {
+                        if (idx >= queue.count) {
+                            downloadNext = nil;
+                            return;
+                        }
+                        if (inlineMenu || [BHTSettings boolForKey:@"download_highest_quality"]) {
+                            downloadBestVideo(queue[idx], ^{
+                                downloadNext(idx + 1);
+                            });
+                            return;
+                        }
+                        NSURL* url = bestMP4URL(queue[idx]);
+                        if (!url) {
+                            downloadNext(idx + 1);
+                            return;
+                        }
+                        ffmpegDownload(
+                            [NSString
+                                stringWithFormat:@"-i %@ -c copy",
+                                                 url.absoluteString],
+                            @"mp4", 0, ^{
+                                downloadNext(idx + 1);
+                            });
+                    };
+                    downloadNext(0);
+                };
+                if (selection) {
+                    runQueue();
+                    return;
+                }
                 [groups
                     insertObject:[objc_getClass("TFNActionItem")
                                      actionItemWithTitle:
@@ -596,32 +652,7 @@ static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) 
                                                  @"DOWNLOAD_ALL_VIDEOS_OPTION_TITLE"]
                                                imageName:@"arrow_down_circle_stroke"
                                                   action:^{
-                                                      __block void (^downloadNext)(NSUInteger);
-                                                      downloadNext = ^(NSUInteger idx) {
-                                                          if (idx >= queue.count) {
-                                                              downloadNext = nil;
-                                                              return;
-                                                          }
-                                                          if (inlineMenu || [BHTSettings boolForKey:@"download_highest_quality"]) {
-                                                              downloadBestVideo(queue[idx], ^{
-                                                                  downloadNext(idx + 1);
-                                                              });
-                                                              return;
-                                                          }
-                                                          NSURL* url = bestMP4URL(queue[idx]);
-                                                          if (!url) {
-                                                              downloadNext(idx + 1);
-                                                              return;
-                                                          }
-                                                          ffmpegDownload(
-                                                              [NSString
-                                                                  stringWithFormat:@"-i %@ -c copy",
-                                                                                   url.absoluteString],
-                                                              @"mp4", 0, ^{
-                                                                  downloadNext(idx + 1);
-                                                              });
-                                                      };
-                                                      downloadNext(0);
+                                                      runQueue();
                                                   }]
                          atIndex:0];
             }
