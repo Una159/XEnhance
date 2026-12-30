@@ -255,7 +255,7 @@ static NSArray* NFBInlineVideos(UIView* row);
         return;
     if (!self.downloadHandler)
         self.downloadHandler = [DownloadInlineButton new];
-    [self.downloadHandler presentDownloadOptionsForMediaEntities:media];
+    [self.downloadHandler presentInlineOptions:media];
 }
 @end
 
@@ -408,7 +408,7 @@ static BOOL NFBStartDownload(UIView* owner, NSArray* media) {
         handler = [DownloadInlineButton new];
         objc_setAssociatedObject(owner, &NFBInlineDownloadHandlerKey, handler, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    [handler presentDownloadOptionsForMediaEntities:media];
+    [handler presentInlineOptions:media];
     return YES;
 }
 
@@ -490,8 +490,8 @@ static UIButton* NFBDownloadButton(UIView* owner) {
         [control addTarget:control action:@selector(inlineCancel) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
         [control addTarget:control action:@selector(inlineActivate) forControlEvents:UIControlEventTouchUpInside];
         button = control;
-        UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightSemibold];
-        [button setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
+        UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightMedium];
+        [button setImage:[[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forState:UIControlStateNormal];
         button.accessibilityIdentifier = @"XEnhance.InlineVideoDownload";
         button.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
         objc_setAssociatedObject(owner, &NFBInlineDownloadButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -729,7 +729,15 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         placement.appliedTransform = CGAffineTransformScale(action.transform, scale, scale);
         [placements addObject:placement];
     }
-    const NFBInlineRect slot = expanded[insertion];
+    NFBInlineRect slot = expanded[insertion];
+    // Match the adjacent-slot path even when counts or bookmarks change.
+    if (insertion == actions.count - 1 && row.effectiveUserInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft) {
+        NFBInlineRect share = expanded[insertion + 1];
+        slot.x = MAX(slot.x, share.x - slot.width - 1);
+    } else if (insertion == 1 && row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+        NFBInlineRect share = expanded[0];
+        slot.x = MIN(slot.x, share.x + share.width + 1);
+    }
     objc_setAssociatedObject(row, &NFBInlineLayoutKey, placements, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [UIView performWithoutAnimation:^{
         for (NFBActionPlacement* placement in placements) {
@@ -742,6 +750,26 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         [row bringSubviewToFront:button];
     }];
     return YES;
+}
+
+static UIColor* NFBActionColor(UIView* share, UIView* first) {
+    __block UIColor* icon = nil;
+    EnumerateSubviewsRecursively(share, ^(UIView* child) {
+        if (icon || child.hidden || ![child isKindOfClass:UIImageView.class]) return;
+        UIImageView* image = (UIImageView*)child;
+        if (image.image && image.image.renderingMode == UIImageRenderingModeAlwaysTemplate)
+            icon = image.tintColor;
+    });
+    __block UIColor* countColor = nil;
+    EnumerateSubviewsRecursively(first, ^(UIView* child) {
+        if (!countColor && !child.hidden && [child isKindOfClass:UILabel.class])
+            countColor = ((UILabel*)child).textColor;
+    });
+    UIColor* color = icon ?: (countColor ?: share.tintColor);
+    if (color && ![color isEqual:UIColor.systemBlueColor]) return color;
+    return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:0.65 alpha:1] : [UIColor colorWithRed:0.325 green:0.392 blue:0.443 alpha:1];
+    }];
 }
 
 void NFBUpdateInlineVideoDownload(UIView* row) {
@@ -792,7 +820,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             return;
         }
         button = NFBDownloadButton(row);
-        button.tintColor = actions[share].tintColor ?: UIColor.secondaryLabelColor;
+        button.tintColor = NFBActionColor(actions[share], rtl ? actions.lastObject : actions.firstObject);
         button.accessibilityLabel = @"下载";
         if (NFBInstallInAdjacentSlot(row, actions, share, rtl, button) ||
             NFBInstallInEqualStack(row, actions, actions[share], button)) {
@@ -816,14 +844,33 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
 
 void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView) {
     UIView* row = NFBObjectGetter(statusView, @"visibleInlineActionsView");
-    if ([row isKindOfClass:UIView.class] && NFBIsInlineActionsRow(row) &&
+    if ([row isKindOfClass:UIView.class] && row != statusView && !row.hidden && row.window &&
         NFBContainingStatusView(row.superview) == statusView) {
         NFBUpdateInlineVideoDownload(row);
     } else {
+        __block BOOL found = NO;
+        __block UIView* share = nil;
         EnumerateSubviewsRecursively(statusView, ^(UIView* view) {
-            if (NFBIsInlineActionsRow(view) && NFBContainingStatusView(view.superview) == statusView)
+            if (NFBIsInlineActionsRow(view) && NFBContainingStatusView(view.superview) == statusView) {
                 NFBUpdateInlineVideoDownload(view);
+                if (!view.hidden && view.window) found = YES;
+            } else if ([view isKindOfClass:objc_getClass("TTAStatusInlineShareButton")] &&
+                       !view.hidden && NFBContainingStatusView(view) == statusView) {
+                share = view;
+            }
         });
+        // A focal post in the replies sheet may use a separate action container.
+        if (found || !share || !([statusView isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [statusView isKindOfClass:objc_getClass("T1ConversationFocalStatusView")]))
+            return;
+        for (UIView* parent = share.superview; parent && parent != statusView; parent = parent.superview) {
+            if (parent.hidden || CGRectGetHeight(parent.bounds) > 64) break;
+            if (CGRectGetWidth(parent.bounds) < CGRectGetWidth(statusView.bounds) * 0.5) continue;
+            NSArray* actions = NFBRowActions(parent, objc_getAssociatedObject(parent, &NFBInlineDownloadButtonKey));
+            if (actions.count >= 3 && [actions containsObject:share]) {
+                NFBUpdateInlineVideoDownload(parent);
+                break;
+            }
+        }
     }
 }
 
