@@ -7,6 +7,7 @@
 //
 
 #import "DownloadInlineButton.h"
+#import <AVFoundation/AVFoundation.h>
 #import <Photos/Photos.h>
 #import <objc/runtime.h>
 #import "Core/BHTBundle.h"
@@ -109,7 +110,7 @@ static void LookupHLSResolutions(NSURL* url, BOOL hasMP4,
 }
 
 // Gather MP4 and HLS candidates before choosing; UI stays responsive.
-static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)(NFBMediaCandidate*)) {
+static void NFBResolveSources(TFSTwitterEntityMedia* media, void (^completion)(NFBMediaCandidate*, NSArray<NFBMediaCandidate*>*)) {
     NSMutableArray<NFBMediaCandidate*>* candidates = [NSMutableArray new];
     NSMutableArray<NSURL*>* masters = [NSMutableArray new];
     for (TFSTwitterEntityMediaVideoVariant* variant in media.videoInfo.variants) {
@@ -130,7 +131,7 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
     }
 
     if (!masters.count) {
-        completion(NFBBestMediaCandidate(candidates));
+        completion(NFBBestMediaCandidate(candidates), candidates);
         return;
     }
 
@@ -167,19 +168,79 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
             best = [NFBMediaCandidate new];
             best.url = masters.firstObject;
         }
-        completion(best);
+        completion(best, candidates);
     });
 }
+
+// Compare audio track rates independently of the video pixel count.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static void NFBResolveAudio(TFSTwitterEntityMedia* media, void (^done)(NSURL*)) {
+    NFBResolveSources(media, ^(NFBMediaCandidate* best, NSArray<NFBMediaCandidate*>* sources) {
+        NSMutableOrderedSet<NSURL*>* urls = [NSMutableOrderedSet new];
+        for (NFBMediaCandidate* source in sources) {
+            NSURL* url = source.audioURL ?: source.url;
+            if (url) [urls addObject:url];
+        }
+        NSURL* fallback = best.audioURL ?: best.url;
+        if (fallback) [urls addObject:fallback];
+        dispatch_group_t group = dispatch_group_create();
+        __block float maxRate = -1;
+        __block NSURL* selected = nil;
+        __block BOOL finished = NO;
+        NSMutableArray<AVURLAsset*>* probes = [NSMutableArray new];
+        for (NSURL* url in urls) {
+            AVURLAsset* asset = [AVURLAsset URLAssetWithURL:url options:nil];
+            [probes addObject:asset];
+            dispatch_group_enter(group);
+            [asset loadValuesAsynchronouslyForKeys:@[@"tracks"]
+                                 completionHandler:^{
+                                     AVAssetTrack* track = nil;
+                                     if ([asset statusOfValueForKey:@"tracks" error:NULL] == AVKeyValueStatusLoaded)
+                                         track = [asset tracksWithMediaType:AVMediaTypeAudio].firstObject;
+                                     float rate = track ? track.estimatedDataRate : -1;
+                                     dispatch_async(dispatch_get_main_queue(), ^{
+                                         if (!finished && rate > maxRate) {
+                                             selected = url;
+                                             maxRate = rate;
+                                         }
+                                         dispatch_group_leave(group);
+                                     });
+                                 }];
+        }
+        void (^finish)(void) = ^{
+            if (finished) return;
+            finished = YES;
+            for (AVURLAsset* asset in probes)
+                [asset cancelLoading];
+            [probes removeAllObjects];
+            done(selected ?: fallback);
+        };
+        dispatch_group_notify(group, dispatch_get_main_queue(), finish);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), finish);
+    });
+}
+#pragma clang diagnostic pop
 
 #pragma mark - DownloadInlineButton
 @interface DownloadInlineButton ()
 @property (nonatomic, strong) NSUUID* optionsRequestID;
+- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu;
 @end
 
 @implementation DownloadInlineButton
 
 #pragma mark - Download handler
 - (void)presentDownloadOptionsForMediaEntities:(NSArray*)mediaEntities {
+    [self presentOptions:mediaEntities inlineMenu:NO];
+}
+
+- (void)presentInlineOptions:(NSArray*)mediaEntities {
+    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+    [self presentOptions:mediaEntities inlineMenu:YES];
+}
+
+- (void)presentOptions:(NSArray*)mediaEntities inlineMenu:(BOOL)inlineMenu {
     @try {
         self.optionsRequestID = [NSUUID UUID];
         NSString* fallbackTitle = [[BHTBundle sharedBundle]
@@ -351,7 +412,7 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
         // The automatic path downloads immediately, without quality menus.
         void (^downloadBestVideo)(TFSTwitterEntityMedia*, void (^)(void)) = ^(
             TFSTwitterEntityMedia* media, void (^completion)(void)) {
-            NFBResolveBestVideo(media, ^(NFBMediaCandidate* candidate) {
+            NFBResolveSources(media, ^(NFBMediaCandidate* candidate, __unused NSArray* sources) {
                 NSString* args = NFBMediaCopyArguments(candidate);
                 if (!args.length) {
                     finishDownload(NO, completion);
@@ -367,6 +428,36 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
             TFSTwitterEntityMedia* media, void (^done)(NSArray*)) {
             NSUUID* requestID = [NSUUID UUID];
             self.optionsRequestID = requestID;
+            if (inlineMenu) {
+                TFNActionItem* video = [objc_getClass("TFNActionItem") actionItemWithTitle:@"下载视频"
+                                                                                 imageName:@"arrow_down_circle_stroke"
+                                                                                    action:^{
+                                                                                        downloadBestVideo(media, nil);
+                                                                                    }];
+                if (media.mediaType != 3) {
+                    done(@[video]);
+                    return;
+                }
+                TFNActionItem* audio = [objc_getClass("TFNActionItem") actionItemWithTitle:@"下载音频"
+                                                                                 imageName:@"arrow_down_circle_stroke"
+                                                                                    action:^{
+                                                                                        NFBResolveAudio(media, ^(NSURL* url) {
+                                                                                            if (!url) {
+                                                                                                finishDownload(NO, nil);
+                                                                                                return;
+                                                                                            }
+                                                                                            NFBMediaCandidate* input = NFBMP4Candidate(url);
+                                                                                            if (!input) {
+                                                                                                finishDownload(NO, nil);
+                                                                                                return;
+                                                                                            }
+                                                                                            NSString* args = [NFBMediaCopyArguments(input) stringByAppendingString:@" -map 0:a:0 -vn -f mp4"];
+                                                                                            ffmpegDownload(args, @"m4a", 0, nil);
+                                                                                        });
+                                                                                    }];
+                done(@[video, audio]);
+                return;
+            }
             if ([BHTSettings boolForKey:@"download_highest_quality"] && media.mediaType == 3) {
                 downloadBestVideo(media, nil);
                 return;
@@ -461,7 +552,7 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
             localizedStringForKey:@"DOWNLOAD_MENU_TITLE"]
             stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         void (^presentQualitySheet)(NSArray*) = ^(NSArray* items) {
-            presentSheet(qualityTitle, items);
+            presentSheet(inlineMenu ? @"下载" : qualityTitle, items);
         };
 
         if (!videoEntities.count) {
@@ -511,7 +602,7 @@ static void NFBResolveBestVideo(TFSTwitterEntityMedia* media, void (^completion)
                                                               downloadNext = nil;
                                                               return;
                                                           }
-                                                          if ([BHTSettings boolForKey:@"download_highest_quality"]) {
+                                                          if (inlineMenu || [BHTSettings boolForKey:@"download_highest_quality"]) {
                                                               downloadBestVideo(queue[idx], ^{
                                                                   downloadNext(idx + 1);
                                                               });
