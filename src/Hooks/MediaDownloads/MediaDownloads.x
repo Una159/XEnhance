@@ -262,7 +262,10 @@
                 if (![view isKindOfClass:UIButton.class] || ![view.accessibilityIdentifier isEqualToString:@"XEnhance.InlineVideoDownload"] ||
                     view.hidden || view.alpha <= .01 || !view.userInteractionEnabled || !((UIButton*)view).enabled) continue;
                 CGPoint local = [view convertPoint:point fromView:card];
-                if (CGRectContainsPoint(view.bounds, local) && [view hitTest:local withEvent:event] == view) return view;
+                if (!CGRectContainsPoint(view.bounds, local)) continue;
+                UIView* target = [view hitTest:local withEvent:event];
+                if (target == view || (target.superview == view && [target.accessibilityIdentifier isEqualToString:@"XEnhance.DownloadMenuTrigger"]))
+                    return target;
             }
         }
     }
