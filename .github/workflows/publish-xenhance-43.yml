@@ -1,0 +1,39 @@
+name: Publish XEnhance 7.5.1 build 43
+on:
+  push:
+    branches: [v7]
+    paths: ['.github/workflows/publish-xenhance-43.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Una159/XEnhance' && github.event.before == '9fa029bb9d01b6e8ab14bca3bff5371b8b00d49f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Una159/XEnhance
+      TARGET: 9fa029bb9d01b6e8ab14bca3bff5371b8b00d49f
+      TAG: v7.5.1-build.43
+    steps:
+      - name: Verify and publish existing packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/actions/runs/52988195559 | jq -e --arg sha "$TARGET" '.head_sha==$sha and .conclusion=="success"'
+          gh api repos/$GH_REPO/actions/artifacts/18340773385/zip > XEnhance-injection-43.zip
+          gh api repos/$GH_REPO/actions/artifacts/18342226957/zip > XEnhance-rootless-43.zip
+          echo 'ad1c7e1c320a1511818bfadf5761e7b58fb3a109ee1f3cc3b1f286eefd8d988b  XEnhance-injection-43.zip' > SHA256SUMS
+          echo '6e3fd9104a95aabc014e7d2fc996f06bcdd2e7782905e531c4c6223360f7698f  XEnhance-rootless-43.zip' >> SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -t XEnhance-injection-43.zip
+          unzip -t XEnhance-rootless-43.zip
+          test "$(unzip -Z1 XEnhance-rootless-43.zip | grep -c '[.]deb$')" = 1
+          unzip -p XEnhance-rootless-43.zip '*.deb' > XEnhance-7.5.1-43-rootless.deb
+          dpkg-deb -f XEnhance-7.5.1-43-rootless.deb Version
+          sha256sum *.deb >> SHA256SUMS
+          gh release create "$TAG" --target "$TARGET" --title 'XEnhance 7.5.1 · Build 43' --notes 'iOS 16 及以上版本固定下载菜单顺序，向上展开时也保持「下载视频」在上、「下载音频」在下。实际显示效果待真机确认。
+
+          注入安装请下载 XEnhance-injection-43.zip。Rootless 环境可直接下载 DEB。' XEnhance-injection-43.zip XEnhance-rootless-43.zip *.deb SHA256SUMS
+          gh release view "$TAG" --json url,assets,isDraft
