@@ -48,16 +48,33 @@ runs:
       shell: bash
       working-directory: main
       run: |
-        git clone -n --depth=1 --filter=tree:0 https://github.com/xybp888/iOS-SDKs ios-sdks
-        cd ios-sdks
-        git sparse-checkout set --no-cone iPhoneOS26.5.sdk iPhoneOS16.5.sdk
-        git checkout
+        set -euo pipefail
         mkdir -p "${THEOS}/sdks"
+        missing=()
         for version in 26.5 16.5; do
-          if [[ ! -d "${THEOS}/sdks/iPhoneOS${version}.sdk" ]]; then
-            mv "iPhoneOS${version}.sdk" "${THEOS}/sdks/"
+          sdk="iPhoneOS${version}.sdk"
+          if [[ ! -f "${THEOS}/sdks/$sdk/usr/include/stdio.h" ]]; then
+            missing+=("$sdk")
           fi
         done
+        if (( ${#missing[@]} == 0 )); then exit 0; fi
+        for attempt in 1 2 3; do
+          tmp=$(mktemp -d)
+          if git -c http.version=HTTP/1.1 clone --no-checkout --depth=1 --single-branch --no-tags --filter=blob:none https://github.com/xybp888/iOS-SDKs "$tmp" &&
+             git -C "$tmp" -c http.version=HTTP/1.1 checkout HEAD -- "${missing[@]}"; then
+            for sdk in "${missing[@]}"; do
+              [[ -f "$tmp/$sdk/usr/include/stdio.h" ]] || exit 1
+              rm -rf "${THEOS:?}/sdks/$sdk"
+              mv "$tmp/$sdk" "${THEOS}/sdks/"
+            done
+            rm -rf "$tmp"
+            exit 0
+          fi
+          rm -rf "$tmp"
+          if (( attempt < 3 )); then sleep $((attempt * 10)); fi
+        done
+        echo "::error::SDK download failed after 3 attempts"
+        exit 1
 
     - name: Compute ffmpeg Cache Key
       id: ffmpeg-key
