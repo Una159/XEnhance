@@ -301,7 +301,24 @@ static BOOL NFBIsInlineActionsRow(UIView* view) {
            [view isKindOfClass:objc_getClass("T1StatusInlineActionsView")];
 }
 
+static BOOL NFBImmersiveRow(UIView* row) {
+    return [NSStringFromClass(row.class) isEqualToString:@"T1TwitterSwift.ImmersiveActionsStackView"];
+}
+
 static NSArray* NFBInlineVideos(UIView* row) {
+    if (NFBImmersiveRow(row)) {
+        // Only accept a unique video from this stack's own card.
+        for (UIView* node = row; node; node = node.superview) {
+            NSString* name = NSStringFromClass(node.class);
+            BOOL card = [name isEqualToString:@"T1TwitterSwift.ImmersiveCardView"];
+            if (node == row || card || [name isEqualToString:@"T1TwitterSwift.ImmersiveEngagementActionsPluginView"]) {
+                NSArray* local = NFBVideosFromModel(node, 0);
+                if (local.count) return local.count == 1 ? local : @[];
+            }
+            if (card) break;
+        }
+        return @[];
+    }
     NSArray* videos = NFBVideosFromModel(row, 0);
     if (videos.count)
         return videos;
@@ -806,6 +823,25 @@ static bool NFBPlanTrailingDownload(NFBInlineRect bounds, const NFBInlineRect* i
     return false;
 }
 
+static bool NFBPlanImmersive(NFBInlineRect bounds, const NFBInlineRect* items, size_t count,
+                             bool rtl, NFBInlineRect* out) {
+    if ((count != 4 && count != 5) || !NFBInlineRectValid(bounds)) return false;
+    double side = bounds.height;
+    if (side < 32 || side > 56) return false;
+    double gap = side / 5;
+    double pill = (bounds.width - (count - 2) * side - count * gap) / 3;
+    if (pill < side) return false;
+    double x = bounds.x;
+    for (size_t i = 0; i <= count; ++i) {
+        double width = (rtl ? count - i : i) < 3 ? pill : side;
+        out[i] = (NFBInlineRect){x, bounds.y, width, side};
+        x += width + gap;
+        if (i < count && (!NFBInlineRectValid(items[i]) || fabs(items[i].height - side) > 2))
+            return false;
+    }
+    return true;
+}
+
 static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
                                 UIButton* button) {
     if (actions.count < 2 || actions.count > 12 || insertion > actions.count) return NO;
@@ -817,7 +853,11 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
     for (NSUInteger i = 0; i < units.count; i++)
         original[i] = NFBInlineRectFromCGRect([units[i] convertRect:units[i].bounds toView:row]);
     BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-    if (!NFBPlanTrailingDownload(NFBInlineRectFromCGRect(available), original, units.count, insertion, rtl, expanded) &&
+    BOOL immersive = NFBImmersiveRow(row);
+    if (immersive) {
+        if (!NFBPlanImmersive(NFBInlineRectFromCGRect(available), original, units.count, rtl, expanded))
+            return NO;
+    } else if (!NFBPlanTrailingDownload(NFBInlineRectFromCGRect(available), original, units.count, insertion, rtl, expanded) &&
         !NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
         return NO;
     NSMutableArray<NFBActionPlacement*>* placements = [NSMutableArray new];
@@ -827,7 +867,7 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         UIView* parent = action.superview;
         if (!parent || ![action isDescendantOfView:row]) return NO;
         NFBInlineRect target = expanded[i < insertion ? i : i + 1];
-        if (target.x == original[i].x && target.y == original[i].y)
+        if (!immersive && target.x == original[i].x && target.y == original[i].y)
             continue;
         CGFloat scale = MIN(1, target.width / original[i].width);
         scale = MIN(scale, target.height / original[i].height);
@@ -850,10 +890,10 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
     }
     NFBInlineRect slot = expanded[insertion];
     // Match the adjacent-slot path even when counts or bookmarks change.
-    if (insertion == actions.count - 1 && row.effectiveUserInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft) {
+    if (!immersive && insertion == actions.count - 1 && row.effectiveUserInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft) {
         NFBInlineRect share = expanded[insertion + 1];
         slot.x = MAX(slot.x, share.x - slot.width - 1);
-    } else if (insertion == 1 && row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+    } else if (!immersive && insertion == 1 && row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
         NFBInlineRect share = expanded[0];
         slot.x = MIN(slot.x, share.x + share.width + 1);
     }
@@ -902,6 +942,40 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
                                  !CGRectIsEmpty(row.bounds)
                              ? NFBInlineVideos(row)
                              : @[];
+        if (NFBImmersiveRow(row)) {
+            NSMutableArray<UIView*>* units = [NSMutableArray array];
+            for (UIView* child in row.subviews) {
+                if ([NSStringFromClass(child.class) isEqualToString:@"T1TwitterSwift.ImmersiveActionView"] &&
+                    !child.hidden && child.alpha > .01 && !CGRectIsEmpty(child.bounds))
+                    [units addObject:child];
+            }
+            [units sortUsingComparator:^NSComparisonResult(UIView* a, UIView* b) {
+                return [@(a.center.x) compare:@(b.center.x)];
+            }];
+            BOOL reverse = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+            UIView* trailing = reverse ? units.firstObject : units.lastObject;
+            __block BOOL hasShare = trailing && NFBIsShare(trailing);
+            if (trailing && !hasShare) {
+                EnumerateSubviewsRecursively(trailing, ^(UIView* child) {
+                    if (NFBIsShare(child)) hasShare = YES;
+                });
+            }
+            if (!media.count || units.count < 4 || units.count > 5 || !hasShare) {
+                NFBRemoveRowButton(row, button);
+                return;
+            }
+            button = NFBDownloadButton(row);
+            button.tintColor = UIColor.whiteColor;
+            button.backgroundColor = [UIColor colorWithWhite:1 alpha:.10];
+            button.layer.cornerRadius = CGRectGetHeight(row.bounds) / 2;
+            button.accessibilityLabel = @"下载";
+            if (!NFBApplyExpandedRow(row, units, reverse ? 1 : units.count - 1, button)) {
+                NFBRemoveRowButton(row, button);
+                return;
+            }
+            objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            return;
+        }
         __block BOOL factoryOwnsRow = NO;
         EnumerateSubviewsRecursively(row, ^(UIView* view) {
             if (![view isKindOfClass:XEnhanceVideoRowAction.class])
