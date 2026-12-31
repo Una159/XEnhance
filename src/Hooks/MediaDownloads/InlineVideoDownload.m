@@ -858,7 +858,7 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         if (!NFBPlanImmersive(NFBInlineRectFromCGRect(available), original, units.count, rtl, expanded))
             return NO;
     } else if (!NFBPlanTrailingDownload(NFBInlineRectFromCGRect(available), original, units.count, insertion, rtl, expanded) &&
-        !NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
+               !NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
         return NO;
     NSMutableArray<NFBActionPlacement*>* placements = [NSMutableArray new];
     // Plan the entire row before writing a single native property.
