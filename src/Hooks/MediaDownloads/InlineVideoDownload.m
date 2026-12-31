@@ -1,10 +1,10 @@
-#import "InlineVideoDownload.h"
 #import <stdlib.h>
 #import <string.h>
 #import <substrate.h>
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
 #import "InlineDownloadLayout.h"
+#import "InlineVideoDownload.h"
 
 static const CGFloat NFBVideoDownloadIconSize = 16.0;
 
@@ -102,6 +102,19 @@ static NSArray* NFBInlineVideos(UIView* row);
 
 static void NFBInstallNativeMenu(UIButton* button) API_AVAILABLE(ios(15.0));
 
+// Keep UIKit's touch tracking and primary menu intact. Only our two custom
+// buttons opt out of the automatic pressed-image and inherited tint dimming.
+static void NFBSetDownloadImage(UIButton* button, UIImage* image) {
+    button.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    button.adjustsImageWhenHighlighted = NO;
+#pragma clang diagnostic pop
+    [button setImage:image
+            forState:UIControlStateNormal];
+    [button setImage:image forState:UIControlStateHighlighted];
+}
+
 @implementation XEnhanceVideoRowAction
 + (CGSize)buttonImageSizeUsingViewModel:(id)model options:(NSUInteger)options
                      overrideButtonSize:(CGSize)overrideSize
@@ -150,7 +163,7 @@ static void NFBInstallNativeMenu(UIButton* button) API_AVAILABLE(ios(15.0));
 - (void)xenhanceRefreshImage {
     UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:MIN(self.symbolSide, NFBVideoDownloadIconSize)
                                                                                          weight:UIImageSymbolWeightMedium];
-    [self setImage:[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] forState:UIControlStateNormal];
+    NFBSetDownloadImage(self, [UIImage systemImageNamed:@"arrow.down" withConfiguration:config]);
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
@@ -590,7 +603,7 @@ static UIButton* NFBDownloadButton(UIView* owner) {
         }
         button = control;
         UIImageSymbolConfiguration* config = [UIImageSymbolConfiguration configurationWithPointSize:NFBVideoDownloadIconSize weight:UIImageSymbolWeightMedium];
-        [button setImage:[[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forState:UIControlStateNormal];
+        NFBSetDownloadImage(button, [[UIImage systemImageNamed:@"arrow.down" withConfiguration:config] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]);
         button.accessibilityIdentifier = @"XEnhance.InlineVideoDownload";
         button.accessibilityLabel = [[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEO_OPTION_TITLE"];
         objc_setAssociatedObject(owner, &NFBInlineDownloadButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
