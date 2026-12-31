@@ -352,10 +352,26 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                         @"default": @YES,
                         @"type": @"toggle"
                     },
-                    @{@"key": @"hide_reply_button", @"default": @NO, @"type": @"toggle"},
-                    @{@"key": @"hide_retweet_button", @"default": @NO, @"type": @"toggle"},
-                    @{@"key": @"hide_favorite_button", @"default": @NO, @"type": @"toggle"},
-                    @{@"key": @"hide_share_button", @"default": @NO, @"type": @"toggle"},
+                    @{
+                        @"key": @"hide_reply_button",
+                        @"default": @NO,
+                        @"type": @"toggle"
+                    },
+                    @{
+                        @"key": @"hide_retweet_button",
+                        @"default": @NO,
+                        @"type": @"toggle"
+                    },
+                    @{
+                        @"key": @"hide_favorite_button",
+                        @"default": @NO,
+                        @"type": @"toggle"
+                    },
+                    @{
+                        @"key": @"hide_share_button",
+                        @"default": @NO,
+                        @"type": @"toggle"
+                    },
                     @{
                         @"key": @"hide_bookmark_button",
                         @"default": @NO,
