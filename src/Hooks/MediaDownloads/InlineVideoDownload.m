@@ -564,6 +564,10 @@ static void NFBInstallNativeMenu(UIButton* button) {
     trigger.accessibilityLabel = @"下载";
     trigger.accessibilityIdentifier = @"XEnhance.DownloadMenuTrigger";
     trigger.menu = [UIMenu menuWithTitle:@"" children:@[choices]];
+    if (@available(iOS 16.0, *)) {
+        // Keep video above audio even when the menu opens upward.
+        trigger.preferredMenuElementOrder = UIContextMenuConfigurationElementOrderFixed;
+    }
     trigger.showsMenuAsPrimaryAction = YES;
     button.isAccessibilityElement = NO;
     [button addSubview:trigger];
