@@ -492,7 +492,12 @@ static void NFBInstallNativeMenu(UIButton* button) {
     UIDeferredMenuElement* choices = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^complete)(NSArray<UIMenuElement*>*)) {
         NSArray* snapshot = [NFBMenuMedia(weakButton) copy];
         if (!snapshot.count) {
-            complete(@[]);
+            if ([weakButton isKindOfClass:NFBInlineTapButton.class] && NFBImmersiveRow(((NFBInlineTapButton*)weakButton).rowOwner)) {
+                [((NFBInlineTapButton*)weakButton).rowOwner setNeedsLayout];
+                complete(@[[UIAction actionWithTitle:@"视频信息已变化，点此刷新" image:nil identifier:nil handler:^(__unused UIAction* action) { UIView* owner = ((NFBInlineTapButton*)weakButton).rowOwner; if (owner.window) NFBUpdateInlineVideoDownload(owner); }]]);
+            } else {
+                complete(@[]);
+            }
             return;
         }
         [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
@@ -509,7 +514,11 @@ static void NFBInstallNativeMenu(UIButton* button) {
                                                   identifier:nil
                                                      handler:^(__unused UIAction* action) {
                                                          NSArray* live = NFBMenuMedia(weakButton);
-                                                         if (!NFBMatchesInlineMedia(snapshot, live)) return;
+                                                         if (!NFBMatchesInlineMedia(snapshot, live)) {
+                                                             [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeWarning];
+                                                             [weakButton.superview setNeedsLayout];
+                                                             return;
+                                                         }
                                                          [[DownloadInlineButton new] downloadInlineMedia:live[index] audioOnly:audio];
                                                      }]];
             }
