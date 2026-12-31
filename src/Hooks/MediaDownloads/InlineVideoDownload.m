@@ -556,8 +556,23 @@ static void NFBInstallNativeMenu(UIButton* button) {
         }
         complete(items);
     }];
-    button.menu = [UIMenu menuWithTitle:@"" children:@[choices]];
-    button.showsMenuAsPrimaryAction = YES;
+    // Keep the glyph outside the view animated by UIKit's menu presentation.
+    // The existing owner remains the sole source for media and reuse checks.
+    UIButton* trigger = [UIButton buttonWithType:UIButtonTypeCustom];
+    trigger.translatesAutoresizingMaskIntoConstraints = NO;
+    trigger.backgroundColor = UIColor.clearColor;
+    trigger.accessibilityLabel = @"下载";
+    trigger.accessibilityIdentifier = @"XEnhance.DownloadMenuTrigger";
+    trigger.menu = [UIMenu menuWithTitle:@"" children:@[choices]];
+    trigger.showsMenuAsPrimaryAction = YES;
+    button.isAccessibilityElement = NO;
+    [button addSubview:trigger];
+    [NSLayoutConstraint activateConstraints:@[
+        [trigger.leadingAnchor constraintEqualToAnchor:button.leadingAnchor],
+        [trigger.trailingAnchor constraintEqualToAnchor:button.trailingAnchor],
+        [trigger.topAnchor constraintEqualToAnchor:button.topAnchor],
+        [trigger.bottomAnchor constraintEqualToAnchor:button.bottomAnchor]
+    ]];
 }
 
 @implementation NFBInlineTapButton
