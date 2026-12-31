@@ -169,6 +169,14 @@
 "TWEET_TO_IMAGE_DETAIL" = "长按“分享”按钮可导出为图片。";
 "HIDE_VIEW_COUNT_TITLE" = "隐藏浏览量";
 "HIDE_VIEW_COUNT_DETAIL" = "不显示推文下方的浏览次数。";
+"HIDE_REPLY_BUTTON_TITLE" = "隐藏回复按钮";
+"HIDE_REPLY_BUTTON_DETAIL" = "在时间线和推文详情中隐藏回复按钮。";
+"HIDE_RETWEET_BUTTON_TITLE" = "隐藏转发按钮";
+"HIDE_RETWEET_BUTTON_DETAIL" = "在时间线和推文详情中隐藏转发按钮。";
+"HIDE_FAVORITE_BUTTON_TITLE" = "隐藏点赞按钮";
+"HIDE_FAVORITE_BUTTON_DETAIL" = "在时间线和推文详情中隐藏点赞按钮。";
+"HIDE_SHARE_BUTTON_TITLE" = "隐藏分享按钮";
+"HIDE_SHARE_BUTTON_DETAIL" = "在时间线和推文详情中隐藏分享按钮。";
 "HIDE_BOOKMARK_BUTTON_TITLE" = "隐藏书签按钮";
 "HIDE_BOOKMARK_BUTTON_DETAIL" = "移除推文上的书签按钮。";
 "HIDE_DOWNVOTE_BUTTON_TITLE" = "隐藏点踩按钮";

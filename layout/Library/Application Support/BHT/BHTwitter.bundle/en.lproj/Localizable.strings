@@ -169,6 +169,14 @@
 "TWEET_TO_IMAGE_DETAIL" = "Long-press share to export Tweets as images.";
 "HIDE_VIEW_COUNT_TITLE" = "Hide views";
 "HIDE_VIEW_COUNT_DETAIL" = "Don't show views under Tweets.";
+"HIDE_REPLY_BUTTON_TITLE" = "Hide reply button";
+"HIDE_REPLY_BUTTON_DETAIL" = "Hide the reply button in timelines and conversations.";
+"HIDE_RETWEET_BUTTON_TITLE" = "Hide repost button";
+"HIDE_RETWEET_BUTTON_DETAIL" = "Hide the repost button in timelines and conversations.";
+"HIDE_FAVORITE_BUTTON_TITLE" = "Hide like button";
+"HIDE_FAVORITE_BUTTON_DETAIL" = "Hide the like button in timelines and conversations.";
+"HIDE_SHARE_BUTTON_TITLE" = "Hide share button";
+"HIDE_SHARE_BUTTON_DETAIL" = "Hide the share button in timelines and conversations.";
 "HIDE_BOOKMARK_BUTTON_TITLE" = "Hide bookmarks";
 "HIDE_BOOKMARK_BUTTON_DETAIL" = "Remove the bookmark button from Tweets.";
 "HIDE_DOWNVOTE_BUTTON_TITLE" = "Hide downvotes";

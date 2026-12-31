@@ -169,6 +169,14 @@
 "TWEET_TO_IMAGE_DETAIL" = "長按分享按鈕即可將推文匯出為圖片。";
 "HIDE_VIEW_COUNT_TITLE" = "隱藏查看次數";
 "HIDE_VIEW_COUNT_DETAIL" = "不顯示推文下方的查看次數。";
+"HIDE_REPLY_BUTTON_TITLE" = "隱藏回覆按鈕";
+"HIDE_REPLY_BUTTON_DETAIL" = "在時間軸和推文詳情中隱藏回覆按鈕。";
+"HIDE_RETWEET_BUTTON_TITLE" = "隱藏轉發按鈕";
+"HIDE_RETWEET_BUTTON_DETAIL" = "在時間軸和推文詳情中隱藏轉發按鈕。";
+"HIDE_FAVORITE_BUTTON_TITLE" = "隱藏喜歡按鈕";
+"HIDE_FAVORITE_BUTTON_DETAIL" = "在時間軸和推文詳情中隱藏喜歡按鈕。";
+"HIDE_SHARE_BUTTON_TITLE" = "隱藏分享按鈕";
+"HIDE_SHARE_BUTTON_DETAIL" = "在時間軸和推文詳情中隱藏分享按鈕。";
 "HIDE_BOOKMARK_BUTTON_TITLE" = "隱藏書籤按鈕";
 "HIDE_BOOKMARK_BUTTON_DETAIL" = "移除推文下方的書籤按鈕。";
 "HIDE_DOWNVOTE_BUTTON_TITLE" = "隱藏倒讚按鈕";

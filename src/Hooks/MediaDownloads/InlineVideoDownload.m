@@ -395,11 +395,13 @@ static BOOL NFBIsShare(UIView* view) {
     return [identity containsString:@"share"] || [identity containsString:@"分享"];
 }
 
+static char NFBMutedActionAlphaKey;
+
 static BOOL NFBIsVisibleInRow(UIView* view, UIView* row) {
     if (!view || ![view isDescendantOfView:row])
         return NO;
     for (UIView* v = view; v && v != row; v = v.superview) {
-        if (v.hidden || v.alpha <= 0.01)
+        if (v.hidden || (v.alpha <= 0.01 && !objc_getAssociatedObject(v, &NFBMutedActionAlphaKey)))
             return NO;
     }
     CGRect frame = [view convertRect:view.bounds toView:row];
@@ -972,11 +974,48 @@ static UIColor* NFBActionColor(UIView* share, UIView* first) {
     }];
 }
 
+// Retain native geometry for the download anchor, even with Share hidden.
+
+static void NFBApplyInlineActionPreferences(UIView* row) {
+    if (!NFBIsInlineActionsRow(row)) return;
+    BOOL scoped = NFBContainingStatusView(row.superview) != nil && !NFBImmersiveRow(row);
+    for (UIView* parent = row.superview; scoped && parent; parent = parent.superview) {
+        if ([NSStringFromClass(parent.class) containsString:@"Immersive"])
+            scoped = NO;
+    }
+    static NSDictionary<NSString*, NSString*>* keys;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        keys = @{
+            @"TTAStatusInlineReplyButton": @"hide_reply_button",
+            @"TTAStatusInlineRetweetButton": @"hide_retweet_button",
+            @"TTAStatusInlineFavoriteButton": @"hide_favorite_button",
+            @"TTAStatusInlineShareButton": @"hide_share_button",
+        };
+    });
+    EnumerateSubviewsRecursively(row, ^(UIView* view) {
+        NSString* key = keys[NSStringFromClass(view.class)];
+        if (!key) return;
+        NSNumber* original = objc_getAssociatedObject(view, &NFBMutedActionAlphaKey);
+        if (scoped && [BHTSettings boolForKey:key]) {
+            if (view.alpha > 0.01) {
+                objc_setAssociatedObject(view, &NFBMutedActionAlphaKey, @(view.alpha),
+                                         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                view.alpha = 0;
+            }
+        } else if (original) {
+            if (view.alpha == 0) view.alpha = original.doubleValue;
+            objc_setAssociatedObject(view, &NFBMutedActionAlphaKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    });
+}
+
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey))
         return;
     objc_setAssociatedObject(row, &NFBInlineUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     @try {
+        NFBApplyInlineActionPreferences(row);
         NFBRevertRowTransform(row);
         UIButton* button = objc_getAssociatedObject(row, &NFBInlineDownloadButtonKey);
         NSArray* media = [BHTSettings boolForKey:@"download_videos"] && row.window && !row.hidden &&
