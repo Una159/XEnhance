@@ -1,10 +1,10 @@
+#import "InlineVideoDownload.h"
 #import <stdlib.h>
 #import <string.h>
 #import <substrate.h>
 #import "../HookHelpers.h"
 #import "DownloadInlineButton.h"
 #import "InlineDownloadLayout.h"
-#import "InlineVideoDownload.h"
 
 static const CGFloat NFBVideoDownloadIconSize = 16.0;
 
