@@ -236,3 +236,36 @@
     NFBUpdateInlineVideoDownload((UIView*)self);
 }
 %end
+
+// A full-screen gesture surface may win hit testing over the action stack.
+// Preserve every other hit, including sheets, controls and playback gestures.
+%hook _TtC14T1TwitterSwift17ImmersiveCardView
+- (UIView*)hitTest:(CGPoint)point withEvent:(UIEvent*)event {
+    UIView* hit = %orig;
+    UIView* card = (UIView*)self;
+    if (!hit || !card.window || [hit isKindOfClass:UIControl.class]) return hit;
+    NSString* name = NSStringFromClass(hit.class);
+    BOOL gesture = [name hasPrefix:@"T1TwitterSwift.Immersive"] &&
+                   ([name hasSuffix:@"ProfileSwipePluginView"] || [name hasSuffix:@"DoubleTapSkipPluginView"] ||
+                    [name hasSuffix:@"DoubleTapLikePluginView"] || [name hasSuffix:@"HoldToPausePluginView"] ||
+                    [name hasSuffix:@"LongPressSettingsPluginView"] || [name hasSuffix:@"LongPressFastForwardPluginView"]);
+    if (!gesture && hit != card && ![name isEqualToString:@"T1TwitterSwift.ImmersiveActionsStackView"] &&
+        ![name isEqualToString:@"T1TwitterSwift.ImmersiveEngagementActionsPluginView"]) return hit;
+    for (UIView* bar in card.subviews) {
+        if (![NSStringFromClass(bar.class) isEqualToString:@"T1TwitterSwift.ImmersiveEngagementActionsPluginView"] ||
+            bar.hidden || bar.alpha <= .01 || !bar.userInteractionEnabled ||
+            !CGRectContainsPoint(bar.bounds, [bar convertPoint:point fromView:card])) continue;
+        for (UIView* row in bar.subviews) {
+            if (![NSStringFromClass(row.class) isEqualToString:@"T1TwitterSwift.ImmersiveActionsStackView"] ||
+                row.hidden || row.alpha <= .01 || !row.userInteractionEnabled) continue;
+            for (UIView* view in row.subviews) {
+                if (![view isKindOfClass:UIButton.class] || ![view.accessibilityIdentifier isEqualToString:@"XEnhance.InlineVideoDownload"] ||
+                    view.hidden || view.alpha <= .01 || !view.userInteractionEnabled || !((UIButton*)view).enabled) continue;
+                CGPoint local = [view convertPoint:point fromView:card];
+                if (CGRectContainsPoint(view.bounds, local) && [view hitTest:local withEvent:event] == view) return view;
+            }
+        }
+    }
+    return hit;
+}
+%end
