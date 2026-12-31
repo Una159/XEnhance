@@ -764,6 +764,48 @@ static BOOL NFBInstallInAdjacentSlot(UIView* row, NSArray<UIView*>* actions, NSU
     return YES;
 }
 
+// Keep share anchored. Move only siblings that collide with the new slot,
+// borrowing space from the next gap before moving another native control.
+static bool NFBPlanTrailingDownload(NFBInlineRect bounds, const NFBInlineRect* items,
+                                    size_t count, size_t insertion, bool rtl, NFBInlineRect* out) {
+    if (!items || !out || count < 2 || count > 12 || !NFBInlineRectValid(bounds) ||
+        bounds.height < 18 || insertion != (rtl ? 1 : count - 1))
+        return false;
+    NFBInlineRect share = items[rtl ? 0 : count - 1];
+    double mid = share.y + share.height / 2;
+    for (size_t i = 0; i < count; ++i) {
+        NFBInlineRect r = items[i];
+        if (!NFBInlineRectValid(r) || !NFBInlineRectIntersects(bounds, r) ||
+            fabs(r.y + r.height / 2 - mid) > 10 ||
+            (i && r.x + r.width / 2 <= items[i - 1].x + items[i - 1].width / 2))
+            return false;
+    }
+    double height = fmin(44, bounds.height);
+    double y = fmax(bounds.y, fmin(mid - height / 2, bounds.y + bounds.height - height));
+    for (int width = 44; width >= 32; --width) {
+        double x = rtl ? share.x + share.width + 1 : share.x - width - 1;
+        if (x < bounds.x || x + width > bounds.x + bounds.width) continue;
+        out[insertion] = (NFBInlineRect){x, y, width, height};
+        out[rtl ? 0 : count] = share;
+        double edge = rtl ? x + width : x;
+        bool fits = true;
+        for (size_t step = 1; step < count; ++step) {
+            size_t i = rtl ? step : count - 1 - step;
+            NFBInlineRect r = items[i];
+            r.x = rtl ? fmax(r.x, edge + 1) : fmin(r.x, edge - 1 - r.width);
+            if (r.x < fmin(items[i].x, bounds.x) - 0.001 ||
+                r.x + r.width > fmax(items[i].x + items[i].width, bounds.x + bounds.width) + 0.001) {
+                fits = false;
+                break;
+            }
+            out[rtl ? i + 1 : i] = r;
+            edge = rtl ? r.x + r.width : r.x;
+        }
+        if (fits) return true;
+    }
+    return false;
+}
+
 static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteger insertion,
                                 UIButton* button) {
     if (actions.count < 2 || actions.count > 12 || insertion > actions.count) return NO;
@@ -774,7 +816,9 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
     NFBInlineRect original[12], expanded[13];
     for (NSUInteger i = 0; i < units.count; i++)
         original[i] = NFBInlineRectFromCGRect([units[i] convertRect:units[i].bounds toView:row]);
-    if (!NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
+    BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    if (!NFBPlanTrailingDownload(NFBInlineRectFromCGRect(available), original, units.count, insertion, rtl, expanded) &&
+        !NFBPlanExpandedActions(NFBInlineRectFromCGRect(available), original, units.count, insertion, expanded))
         return NO;
     NSMutableArray<NFBActionPlacement*>* placements = [NSMutableArray new];
     // Plan the entire row before writing a single native property.
@@ -783,6 +827,8 @@ static BOOL NFBApplyExpandedRow(UIView* row, NSArray<UIView*>* actions, NSUInteg
         UIView* parent = action.superview;
         if (!parent || ![action isDescendantOfView:row]) return NO;
         NFBInlineRect target = expanded[i < insertion ? i : i + 1];
+        if (target.x == original[i].x && target.y == original[i].y)
+            continue;
         CGFloat scale = MIN(1, target.width / original[i].width);
         scale = MIN(scale, target.height / original[i].height);
         if (!isfinite(scale) || scale <= 0) return NO;
@@ -895,8 +941,8 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         button = NFBDownloadButton(row);
         button.tintColor = NFBActionColor(actions[share], rtl ? actions.lastObject : actions.firstObject);
         button.accessibilityLabel = @"下载";
-        if (NFBInstallInAdjacentSlot(row, actions, share, rtl, button) ||
-            NFBInstallInEqualStack(row, actions, actions[share], button)) {
+        if (NFBInstallInEqualStack(row, actions, actions[share], button) ||
+            NFBInstallInAdjacentSlot(row, actions, share, rtl, button)) {
             objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             return;
         }
