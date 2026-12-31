@@ -223,3 +223,16 @@
     return newItems;
 }
 %end
+
+// Swift runtime name for T1TwitterSwift.ImmersiveActionsStackView.
+%hook _TtC14T1TwitterSwift25ImmersiveActionsStackView
+- (void)layoutSubviews {
+    NFBRestoreInlineVideoDownload((UIView*)self);
+    %orig;
+    NFBUpdateInlineVideoDownload((UIView*)self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    NFBUpdateInlineVideoDownload((UIView*)self);
+}
+%end
