@@ -70,8 +70,12 @@ static inline bool NFBFindInlineDownloadSlot(NFBInlineRect bounds, const NFBInli
 // visible strip, while preserving native padding outside that strip.
 static inline bool NFBInlineVerticalFit(NFBInlineRect bounds, NFBInlineRect item) {
     const double mid = item.y + item.height / 2;
+    // Focal posts center a 37pt button in a 22pt strip, rounded to display pixels.
+    const double extra = (item.height - bounds.height) / 2;
+    const bool centered = extra > 0 && extra <= 8 && fabs(mid - (bounds.y + bounds.height / 2)) <= 0.5;
+    const double padding = centered ? fmax(6.001, extra + 0.501) : 6.001;
     return mid >= bounds.y && mid <= bounds.y + bounds.height &&
-           item.y >= bounds.y - 6.001 && item.y + item.height <= bounds.y + bounds.height + 6.001;
+           item.y >= bounds.y - padding && item.y + item.height <= bounds.y + bounds.height + padding;
 }
 
 // Fit the plugin's own action next to an already measured native action.
