@@ -465,7 +465,7 @@ static NFBInlineRect NFBInlineRectFromCGRect(CGRect rect) {
 @implementation NFBActionPlacement
 @end
 
-static void NFBRevertRowTransform(UIView* row) {
+static void NFBRestorePlacements(UIView* row) {
     NSArray<NFBActionPlacement*>* placements = objc_getAssociatedObject(row, &NFBInlineLayoutKey);
     for (NFBActionPlacement* placement in placements) {
         UIView* view = placement.view;
@@ -478,6 +478,16 @@ static void NFBRevertRowTransform(UIView* row) {
             view.transform = placement.originalTransform;
     }
     objc_setAssociatedObject(row, &NFBInlineLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static void NFBRevertRowTransform(UIView* row) {
+    if (NFBImmersiveRow(row)) {
+        [UIView performWithoutAnimation:^{
+            NFBRestorePlacements(row);
+        }];
+    } else {
+        NFBRestorePlacements(row);
+    }
 }
 
 void NFBRestoreInlineVideoDownload(UIView* row) {
@@ -874,8 +884,12 @@ static bool NFBPlanImmersive(NFBInlineRect bounds, const NFBInlineRect* items, s
     double gap = side / 5;
     double pill = (bounds.width - (count - 2) * side - count * gap) / 3;
     if (pill < side) return false;
+    // Reserve the optional bookmark gap between the counts and download.
+    double spare = count == 4 ? fmin(side + gap, 3 * (pill - side)) : 0;
+    pill -= spare / 3;
     double x = bounds.x;
     for (size_t i = 0; i <= count; ++i) {
+        if (i == (rtl ? 2 : 3)) x += spare;
         double width = (rtl ? count - i : i) < 3 ? pill : side;
         out[i] = (NFBInlineRect){x, bounds.y, width, side};
         x += width + gap;
@@ -1050,6 +1064,30 @@ static bool NFBCompactDownloadSlot(NFBInlineRect bounds, const NFBInlineRect* it
     return found;
 }
 
+static void NFBStabilizeVideoCounts(UIView* row, NSArray<UIView*>* units, BOOL rtl) {
+    if (units.count != 4 && units.count != 5) return;
+    BOOL paging = NO;
+    for (UIView* parent = row.superview; parent; parent = parent.superview) {
+        if (![parent isKindOfClass:UIScrollView.class]) continue;
+        UIScrollView* scroll = (UIScrollView*)parent;
+        if ((scroll.dragging || scroll.decelerating) && scroll.contentSize.height > scroll.bounds.size.height) {
+            paging = YES;
+            break;
+        }
+    }
+    if (!paging) return;
+    for (NSUInteger i = 0; i < 3; i++) {
+        UIView* action = units[rtl ? units.count - 1 - i : i];
+        EnumerateSubviewsRecursively(action, ^(UIView* child) {
+            if (![child isKindOfClass:UILabel.class] || child.hidden || child.alpha <= .01) return;
+            UILabel* label = (UILabel*)child;
+            if (!label.text.length || [label.text rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet].location == NSNotFound) return;
+            // Keep the live text and the host's final opacity. Never unhide an outgoing label.
+            if ([label.layer animationForKey:@"opacity"]) [label.layer removeAnimationForKey:@"opacity"];
+        });
+    }
+}
+
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey))
         return;
@@ -1066,7 +1104,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             NSMutableArray<UIView*>* units = [NSMutableArray array];
             for (UIView* child in row.subviews) {
                 if ([NSStringFromClass(child.class) isEqualToString:@"T1TwitterSwift.ImmersiveActionView"] &&
-                    !child.hidden && child.alpha > .01 && !CGRectIsEmpty(child.bounds))
+                    !child.hidden && !CGRectIsEmpty(child.bounds))
                     [units addObject:child];
             }
             [units sortUsingComparator:^NSComparisonResult(UIView* a, UIView* b) {
@@ -1080,6 +1118,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
                     if (NFBIsShare(child)) hasShare = YES;
                 });
             }
+            if (hasShare) NFBStabilizeVideoCounts(row, units, reverse);
             if (!media.count || units.count < 4 || units.count > 5 || !hasShare) {
                 NFBRemoveRowButton(row, button);
                 return;
