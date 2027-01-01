@@ -1,0 +1,43 @@
+name: Publish XEnhance revision
+on:
+  push:
+    branches: [v7]
+    paths: ['.github/workflows/publish-xenhance-revision.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == '165cc8345bb2f929e66380646f21e485bd62c7b1'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: XEnhancev7.5.1-r1
+    steps:
+      - name: Verify packages and publish
+        run: |
+          set -euo pipefail
+          inj=XEnhance-injection.zip
+          root=XEnhance-rootless.zip
+          deb=XEnhance-7.5.1-rootless.deb
+          gh api repos/$GH_REPO/actions/artifacts/18376714033/zip > "$inj"
+          gh api repos/$GH_REPO/actions/artifacts/18377695391/zip > "$root"
+          echo "948237cc75ceabe51c63ddfdcdaea410ccd3fcf2852839ffd7f74ebc1fd65e60  $inj" | sha256sum -c -
+          echo "13fb4d18f7e3a1c81ad5f31f4a7f80b0a6b31af2d5fc2a3276d82c2b7be5cb3c  $root" | sha256sum -c -
+          unzip -q "$inj" -d injection
+          for f in BHTwitter.dylib libbhFLEX.dylib CallessKit.dylib zxPluginsInject.dylib BHTwitter.bundle/zh_CN.lproj/Localizable.strings; do test -s "injection/$f"; done
+          unzip -p "$root" '*.deb' > "$deb"
+          dpkg-deb -f "$deb" Package Version Architecture
+          test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64
+          dpkg-deb -c "$deb" > listing
+          grep -F BHTwitter.dylib listing
+          sha256sum "$inj" "$root" "$deb" > SHA256SUMS
+          cat > notes <<'EOF'
+          新增评论、转发、点赞和分享按钮的独立隐藏开关。调整推文及评论页的下载按钮布局，改善仅保留少量交互按钮时下载入口消失的问题。隐藏开关已通过真机验证，精简布局下的下载入口仍待真机确认。
+
+          注入安装请下载 XEnhance-injection.zip。Rootless 环境可直接下载 XEnhance-7.5.1-rootless.deb。
+          EOF
+          gh release create "$TAG" "$inj" "$root" "$deb" SHA256SUMS --target acb62a23b6e5138331ce99c27eebe1bf437d8fe0 --title 'XEnhance 7.5.1 修订版' --notes-file notes --draft
+          test "$(gh release view "$TAG" --json assets --jq '.assets | length')" = 4
+          gh release edit "$TAG" --draft=false --latest
