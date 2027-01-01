@@ -765,7 +765,7 @@ static NSUInteger NFBInlineShareIndex(UIView* row, NSArray<UIView*>* actions, BO
     // In a recognized status action row, the trailing action is the share
     // position on current X builds. Preserve physical order even when its
     // label is unavailable; never use this inference on an arbitrary view.
-    if (NFBIsInlineActionsRow(row) && actions.count >= 3)
+    if (NFBIsInlineActionsRow(row) && actions.count)
         return rtl ? 0 : actions.count - 1;
     return NSNotFound;
 }
@@ -1010,6 +1010,29 @@ static void NFBApplyInlineActionPreferences(UIView* row) {
     });
 }
 
+// Native frames are sorted left to right. Use the trailing free interval
+// without imposing the tall-row minimum on compact tweet action bars.
+static bool NFBCompactDownloadSlot(NFBInlineRect bounds, const NFBInlineRect* items, size_t count, bool rtl, NFBInlineRect* slot) {
+    if (!slot || !NFBInlineRectValid(bounds) || bounds.height < 18 || bounds.width > 2000 || count > 12 || (count && !items))
+        return false;
+    double edge = bounds.x;
+    double end = bounds.x + bounds.width;
+    bool found = false;
+    for (size_t i = 0; i <= count; i++) {
+        if (i < count && !NFBInlineRectValid(items[i])) return false;
+        double limit = i == count ? end : fmin(end, items[i].x);
+        double width = fmin(44, limit - edge);
+        if (width >= 32) {
+            double height = fmin(44, bounds.height);
+            *slot = (NFBInlineRect){rtl ? edge : limit - width, bounds.y + (bounds.height - height) / 2, width, height};
+            found = true;
+            if (rtl) break;
+        }
+        if (i < count) edge = fmax(edge, items[i].x + items[i].width);
+    }
+    return found;
+}
+
 void NFBUpdateInlineVideoDownload(UIView* row) {
     if (![NSThread isMainThread] || objc_getAssociatedObject(row, &NFBInlineUpdatingKey))
         return;
@@ -1083,7 +1106,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
         }];
         actions = [actions filteredArrayUsingPredicate:native];
         BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-        if (!actions.count || actions.count > 12) {
+        if ((!actions.count && !NFBIsInlineActionsRow(row)) || actions.count > 12) {
             NFBRemoveRowButton(row, button);
             return;
         }
@@ -1100,7 +1123,7 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             occupied[count++] = NFBInlineRectFromCGRect([action convertRect:action.bounds toView:row]);
         }
         NSUInteger share = NFBInlineShareIndex(row, actions, rtl);
-        if (vacant || actions.count < 2 || share == NSNotFound) {
+        if (vacant || count <= 2 || share == NSNotFound) {
             if (objc_getAssociatedObject(row, &NFBInlineStackStateKey))
                 NFBRemoveRowButton(row, button);
             CGRect bounds = row.bounds;
@@ -1118,12 +1141,12 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             }
             if (CGRectGetWidth(frame) < 18 || CGRectGetHeight(frame) < 18) {
                 NFBInlineRect slot;
-                if (NFBFindInlineDownloadSlot(NFBInlineRectFromCGRect(bounds), occupied, count, CGRectGetMidY(bounds), rtl, &slot))
+                if (NFBCompactDownloadSlot(NFBInlineRectFromCGRect(bounds), occupied, count, rtl, &slot))
                     frame = CGRectMake(slot.x, slot.y, slot.width, slot.height);
             }
             if (CGRectGetWidth(frame) >= 18 && CGRectGetHeight(frame) >= 18) {
                 button = NFBDownloadButton(row);
-                button.tintColor = NFBActionColor(vacant ?: actions.lastObject, actions.firstObject);
+                button.tintColor = NFBActionColor(vacant ?: actions.lastObject ?: row, actions.firstObject ?: row);
                 button.accessibilityLabel = @"下载";
                 if (button.superview != row) [row addSubview:button];
                 button.frame = frame;
@@ -1168,24 +1191,24 @@ void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView) {
         NFBUpdateInlineVideoDownload(row);
     } else {
         __block BOOL found = NO;
-        __block UIView* share = nil;
+        __block UIView* anchor = nil;
         EnumerateSubviewsRecursively(statusView, ^(UIView* view) {
             if (NFBIsInlineActionsRow(view) && NFBContainingStatusView(view.superview) == statusView) {
                 NFBUpdateInlineVideoDownload(view);
                 if (!view.hidden && view.window) found = YES;
-            } else if ([view isKindOfClass:objc_getClass("TTAStatusInlineShareButton")] &&
-                       !view.hidden && NFBContainingStatusView(view) == statusView) {
-                share = view;
+            } else if (!view.hidden && NFBContainingStatusView(view) == statusView &&
+                       [NSStringFromClass(view.class) hasPrefix:@"TTAStatusInline"] &&
+                       [NSStringFromClass(view.class) hasSuffix:@"Button"] && (!anchor || NFBIsShare(view))) {
+                anchor = view;
             }
         });
         // A focal post in the replies sheet may use a separate action container.
-        if (found || !share || !([statusView isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [statusView isKindOfClass:objc_getClass("T1ConversationFocalStatusView")]))
-            return;
-        for (UIView* parent = share.superview; parent && parent != statusView; parent = parent.superview) {
-            if (parent.hidden || CGRectGetHeight(parent.bounds) > 64) break;
+        if (found || !anchor || !NFBIsStatusView(statusView)) return;
+        for (UIView* parent = anchor.superview; parent && parent != statusView; parent = parent.superview) {
+            if (parent.hidden || NFBIsInlineActionsRow(parent) || CGRectGetHeight(parent.bounds) > 64) break;
             if (CGRectGetWidth(parent.bounds) < CGRectGetWidth(statusView.bounds) * 0.5) continue;
             NSArray* actions = NFBRowActions(parent, objc_getAssociatedObject(parent, &NFBInlineDownloadButtonKey));
-            if (actions.count >= 3 && [actions containsObject:share]) {
+            if ([actions containsObject:anchor]) {
                 NFBUpdateInlineVideoDownload(parent);
                 break;
             }
