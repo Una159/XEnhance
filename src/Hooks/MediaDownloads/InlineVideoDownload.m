@@ -1082,15 +1082,61 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             return ![view isKindOfClass:XEnhanceVideoRowAction.class];
         }];
         actions = [actions filteredArrayUsingPredicate:native];
-        if (actions.count < 2 || actions.count > 12) {
+        BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+        if (!actions.count || actions.count > 12) {
             NFBRemoveRowButton(row, button);
             return;
         }
-        BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+        // A muted native action still occupies its original frame. Host the menu
+        // directly on the row so it never inherits the native control's alpha.
+        UIView* vacant = nil;
+        NFBInlineRect occupied[12];
+        NSUInteger count = 0;
+        for (UIView* action in actions) {
+            if (objc_getAssociatedObject(action, &NFBMutedActionAlphaKey) && action.alpha <= .01) {
+                if (!vacant || !rtl) vacant = action;
+                continue;
+            }
+            occupied[count++] = NFBInlineRectFromCGRect([action convertRect:action.bounds toView:row]);
+        }
         NSUInteger share = NFBInlineShareIndex(row, actions, rtl);
-        if (share == NSNotFound) {
-            NFBRemoveRowButton(row, button);
-            return;
+        if (vacant || actions.count < 2 || share == NSNotFound) {
+            if (objc_getAssociatedObject(row, &NFBInlineStackStateKey))
+                NFBRemoveRowButton(row, button);
+            CGRect bounds = row.bounds;
+            CGRect frame = CGRectZero;
+            if (vacant) {
+                CGRect cell = [vacant convertRect:vacant.bounds toView:row];
+                CGFloat width = MIN(44, MAX(28, CGRectGetWidth(cell)));
+                frame = CGRectIntersection(bounds, CGRectMake(CGRectGetMidX(cell) - width / 2, CGRectGetMinY(bounds), width, CGRectGetHeight(bounds)));
+                for (NSUInteger i = 0; i < count; i++) {
+                    if (NFBInlineRectIntersects(NFBInlineRectFromCGRect(frame), occupied[i])) {
+                        frame = CGRectZero;
+                        break;
+                    }
+                }
+            }
+            if (CGRectGetWidth(frame) < 18 || CGRectGetHeight(frame) < 18) {
+                NFBInlineRect slot;
+                if (NFBFindInlineDownloadSlot(NFBInlineRectFromCGRect(bounds), occupied, count, CGRectGetMidY(bounds), rtl, &slot))
+                    frame = CGRectMake(slot.x, slot.y, slot.width, slot.height);
+            }
+            if (CGRectGetWidth(frame) >= 18 && CGRectGetHeight(frame) >= 18) {
+                button = NFBDownloadButton(row);
+                button.tintColor = NFBActionColor(vacant ?: actions.lastObject, actions.firstObject);
+                button.accessibilityLabel = @"下载";
+                if (button.superview != row) [row addSubview:button];
+                button.frame = frame;
+                button.hidden = NO;
+                button.alpha = 1;
+                [row bringSubviewToFront:button];
+                objc_setAssociatedObject(row, &NFBInlineRowMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                return;
+            }
+            if (actions.count < 2 || share == NSNotFound) {
+                NFBRemoveRowButton(row, button);
+                return;
+            }
         }
         button = NFBDownloadButton(row);
         button.tintColor = NFBActionColor(actions[share], rtl ? actions.lastObject : actions.firstObject);
