@@ -1010,14 +1010,18 @@ static void NFBApplyInlineActionPreferences(UIView* row) {
     BOOL focal = [row isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [row isKindOfClass:objc_getClass("T1ConversationFocalStatusView")];
     UIView* status = focal ? row : NFBContainingStatusView(row.superview);
     BOOL scoped = status != nil;
+    BOOL focalStatus = [status isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [status isKindOfClass:objc_getClass("T1ConversationFocalStatusView")];
+    if (NFBImmersiveRow(row)) return;
     for (UIView* parent = row; parent; parent = parent.superview) {
         NSString* name = NSStringFromClass(parent.class).lowercaseString;
         if ([name containsString:@"immersive"] || [name containsString:@"fullscreen"]) {
             scoped = NO;
             break;
         }
+        // The focal post in a comments sheet owns its own action row.
+        // An enclosing video presentation must not override its preferences.
+        if (focalStatus && parent == status) break;
     }
-    if (NFBImmersiveRow(row)) return;
     EnumerateSubviewsRecursively(row, ^(UIView* view) {
         NSString* key = NFBInlinePreferenceKey(view, !focal);
         if (!key) return;
