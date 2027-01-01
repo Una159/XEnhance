@@ -976,28 +976,45 @@ static UIColor* NFBActionColor(UIView* share, UIView* first) {
 
 // Retain native geometry for the download anchor, even with Share hidden.
 
+static NSString* NFBInlinePreferenceKey(UIView* view, BOOL inRow) {
+    if ([view isKindOfClass:NFBInlineTapButton.class] || [view isKindOfClass:XEnhanceVideoRowAction.class]) return nil;
+    NSString* name = NSStringFromClass(view.class).lowercaseString;
+    BOOL native = [name containsString:@"statusinline"] || [name containsString:@"statusaction"] || [name containsString:@"tweetaction"];
+    if (!native && !(inRow && [view isKindOfClass:UIControl.class])) return nil;
+    if (!NFBIsHostAction(view) && ![name hasSuffix:@"button"]) return nil;
+    NSString* identifier = view.accessibilityIdentifier.lowercaseString ?: @"";
+    if ([identifier hasPrefix:@"xenhance."]) return nil;
+    NSString* identity = [NSString stringWithFormat:@"%@ %@", name, identifier];
+    if ([identity containsString:@"replybutton"] || [identifier isEqualToString:@"reply"]) return @"hide_reply_button";
+    if ([identity containsString:@"retweetbutton"] || [identity containsString:@"repostbutton"] || [identifier isEqualToString:@"retweet"] || [identifier isEqualToString:@"repost"]) return @"hide_retweet_button";
+    if ([identity containsString:@"favoritebutton"] || [identity containsString:@"likebutton"] || [identifier isEqualToString:@"like"] || [identifier isEqualToString:@"favorite"]) return @"hide_favorite_button";
+    if ([identity containsString:@"sharebutton"] || [identifier isEqualToString:@"share"]) return @"hide_share_button";
+    return nil;
+}
+
 static void NFBApplyInlineActionPreferences(UIView* row) {
-    if (!NFBIsInlineActionsRow(row)) return;
-    BOOL scoped = NFBContainingStatusView(row.superview) != nil && !NFBImmersiveRow(row);
-    for (UIView* parent = row.superview; scoped && parent; parent = parent.superview) {
-        if ([NSStringFromClass(parent.class) containsString:@"Immersive"])
+    BOOL focal = [row isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [row isKindOfClass:objc_getClass("T1ConversationFocalStatusView")];
+    UIView* status = focal ? row : NFBContainingStatusView(row.superview);
+    BOOL scoped = status != nil;
+    for (UIView* parent = row; parent; parent = parent.superview) {
+        NSString* name = NSStringFromClass(parent.class).lowercaseString;
+        if ([name containsString:@"immersive"] || [name containsString:@"fullscreen"]) {
             scoped = NO;
+            break;
+        }
     }
-    static NSDictionary<NSString*, NSString*>* keys;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        keys = @{
-            @"TTAStatusInlineReplyButton": @"hide_reply_button",
-            @"TTAStatusInlineRetweetButton": @"hide_retweet_button",
-            @"TTAStatusInlineFavoriteButton": @"hide_favorite_button",
-            @"TTAStatusInlineShareButton": @"hide_share_button",
-        };
-    });
+    if (NFBImmersiveRow(row)) return;
     EnumerateSubviewsRecursively(row, ^(UIView* view) {
-        NSString* key = keys[NSStringFromClass(view.class)];
+        NSString* key = NFBInlinePreferenceKey(view, !focal);
         if (!key) return;
+        if (NFBContainingStatusView(view) != status) return;
+        BOOL allowed = scoped;
+        for (UIView* parent = view.superview; parent && parent != row; parent = parent.superview) {
+            NSString* name = NSStringFromClass(parent.class).lowercaseString;
+            if ([name containsString:@"immersive"] || [name containsString:@"fullscreen"] || [name containsString:@"quote"] || [name containsString:@"embedded"]) allowed = NO;
+        }
         NSNumber* original = objc_getAssociatedObject(view, &NFBMutedActionAlphaKey);
-        if (scoped && [BHTSettings boolForKey:key]) {
+        if (allowed && [BHTSettings boolForKey:key]) {
             if (view.alpha > 0.01) {
                 objc_setAssociatedObject(view, &NFBMutedActionAlphaKey, @(view.alpha),
                                          OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -1187,6 +1204,9 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
 }
 
 void NFBUpdateVisibleStatusInlineVideoDownload(UIView* statusView) {
+    // Detail screens can own a separate toolbar outside visibleInlineActionsView.
+    if ([statusView isKindOfClass:objc_getClass("T1TweetDetailsFocalStatusView")] || [statusView isKindOfClass:objc_getClass("T1ConversationFocalStatusView")])
+        NFBApplyInlineActionPreferences(statusView);
     UIView* row = NFBObjectGetter(statusView, @"visibleInlineActionsView");
     if ([row isKindOfClass:UIView.class] && row != statusView && !row.hidden && row.window &&
         NFBContainingStatusView(row.superview) == statusView) {
