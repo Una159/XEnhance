@@ -1146,7 +1146,9 @@ void NFBUpdateInlineVideoDownload(UIView* row) {
             }
             if (CGRectGetWidth(frame) >= 18 && CGRectGetHeight(frame) >= 18) {
                 button = NFBDownloadButton(row);
-                button.tintColor = NFBActionColor(vacant ?: actions.lastObject ?: row, actions.firstObject ?: row);
+                button.tintColor = NFBActionColor(vacant ?: actions.lastObject ?
+                                                                               : row,
+                                                  actions.firstObject ?: row);
                 button.accessibilityLabel = @"下载";
                 if (button.superview != row) [row addSubview:button];
                 button.frame = frame;
